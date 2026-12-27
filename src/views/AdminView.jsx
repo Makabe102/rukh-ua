@@ -18,6 +18,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
 import { computeCategoryTelemetry, formatTimeMMSS } from '../utils/examBuilder';
+import { getEffectiveStreakCount } from '../store/usePdrStore';
 
 const DURATION_PRESETS = [
   { label: '15 хв', minutes: 15 },
@@ -696,7 +697,7 @@ export function AdminView({ allQuestions, topics }) {
                   <span className="admin-user-dates font-mono">
                     Створено: {formatDateTime(inspectedUser.created_at)} · Серія:{' '}
                     <Flame size={12} className="inline-icon-amber" aria-hidden="true" />
-                    {inspectedUser.streak?.count || 0} дн.
+                    {getEffectiveStreakCount(inspectedUser.streak)} дн.
                   </span>
                 </div>
               </div>

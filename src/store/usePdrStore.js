@@ -20,14 +20,79 @@ const DEFAULT_STATE = {
   },
 };
 
-function todayKey() {
-  const d = new Date();
+export const STREAK_RESET_DAYS = 7;
+
+function todayKey(now = Date.now()) {
+  const d = new Date(now);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function yesterdayKey() {
-  const d = new Date(Date.now() - 86400000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function parseDayKeyUtc(key) {
+  if (typeof key !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return Date.UTC(y, mo - 1, d);
+}
+
+export function diffCalendarDays(fromKey, toKey) {
+  const a = parseDayKeyUtc(fromKey);
+  const b = parseDayKeyUtc(toKey);
+  if (a === null || b === null) return null;
+  return Math.round((b - a) / 86400000);
+}
+
+/**
+ * Applies the 7-day inactivity reset rule without mutating an active day:
+ * - If >= 7 calendar days elapsed since lastDay, streak resets to 0.
+ * - If a new day started (< 7 days gap), solvedToday resets to 0 while count is preserved.
+ */
+export function evaluateStreakExpiry(rawStreak, today = todayKey()) {
+  const s = sanitizePlainObject(rawStreak);
+  const count = Math.max(0, Number(s.count) || 0);
+  const lastDay = typeof s.lastDay === 'string' && parseDayKeyUtc(s.lastDay) !== null ? s.lastDay : null;
+  const solvedToday = Math.max(0, Number(s.solvedToday) || 0);
+
+  if (!lastDay || count <= 0) {
+    return { count: 0, lastDay: null, solvedToday: 0 };
+  }
+
+  const gap = diffCalendarDays(lastDay, today);
+  if (gap === null || gap >= STREAK_RESET_DAYS) {
+    return { count: 0, lastDay: null, solvedToday: 0 };
+  }
+
+  if (gap === 0) {
+    return { count, lastDay, solvedToday };
+  }
+
+  // Visited within 1..6 days (or slight backward clock skew): keep streak intact, reset today's solved counter
+  return { count, lastDay, solvedToday: 0 };
+}
+
+/**
+ * Evaluates streak when the user opens/visits the site on `today`:
+ * - >= 7 days absent -> resets immediately to 0 ("начинаєш з 0").
+ * - 1..6 days since last visit -> keeps streak alive and increments by +1 day.
+ * - Same day -> keeps exact state.
+ */
+export function evaluateStreakOnVisit(rawStreak, today = todayKey()) {
+  const base = evaluateStreakExpiry(rawStreak, today);
+  if (!base.lastDay || base.count <= 0) {
+    return base;
+  }
+  const gap = diffCalendarDays(base.lastDay, today);
+  if (gap !== null && gap >= 1 && gap < STREAK_RESET_DAYS) {
+    return { count: base.count + 1, lastDay: today, solvedToday: 0 };
+  }
+  return base;
+}
+
+export function getEffectiveStreakCount(rawStreak, today = todayKey()) {
+  return evaluateStreakExpiry(rawStreak, today).count;
 }
 
 const VALID_CATEGORIES = new Set(['A', 'B', 'C', 'D', 'E', 'T']);
@@ -60,7 +125,7 @@ function loadInitial() {
       examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory.slice(0, 60) : [],
       ticketStatus: {},
       settings: { ...DEFAULT_STATE.settings, ...sanitizePlainObject(parsed.settings) },
-      streak: { ...DEFAULT_STATE.streak, ...sanitizePlainObject(parsed.streak) },
+      streak: evaluateStreakOnVisit(parsed.streak),
     };
   } catch {
     return DEFAULT_STATE;
@@ -112,12 +177,13 @@ function mergeLocalAndCloudState(localState, cloudRow) {
     .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
     .slice(0, 60);
 
-  // Merge streak (keep fresher date or higher count)
-  const cs = cloudRow.streak && typeof cloudRow.streak === 'object' ? cloudRow.streak : {};
-  const ls = localState.streak || {};
-  let mergedStreak = { ...DEFAULT_STATE.streak, ...cs };
+  // Merge streak with 7-day inactivity reset enforcement (expired cloud streak never resurrects!)
+  const today = todayKey();
+  const cs = evaluateStreakExpiry(cloudRow.streak, today);
+  const ls = evaluateStreakExpiry(localState.streak, today);
+  let mergedStreak = cs;
   if ((ls.lastDay || '') > (cs.lastDay || '')) {
-    mergedStreak = { ...DEFAULT_STATE.streak, ...ls };
+    mergedStreak = ls;
   } else if (ls.lastDay && ls.lastDay === cs.lastDay) {
     mergedStreak = {
       count: Math.max(ls.count || 0, cs.count || 0),
@@ -125,6 +191,7 @@ function mergeLocalAndCloudState(localState, cloudRow) {
       solvedToday: Math.max(ls.solvedToday || 0, cs.solvedToday || 0),
     };
   }
+  mergedStreak = evaluateStreakOnVisit(mergedStreak, today);
 
   const cloudHasData = Object.keys(cloudProgress).length > 0 || cloudExams.length > 0;
   const mergedSettings = {
@@ -185,6 +252,30 @@ export function usePdrStore(user = null, isBlocked = false) {
   const dirtyRef = useRef(false);
   const lastPullRef = useRef(0);
   const backoffUntilRef = useRef(0);
+
+  // Keep streak accurate across midnight / returning after days away even in a long-open tab
+  useEffect(() => {
+    const syncVisitStreak = () => {
+      if (document.hidden) return;
+      setState((s) => {
+        const next = evaluateStreakOnVisit(s.streak);
+        if (
+          next.count === s.streak.count &&
+          next.lastDay === s.streak.lastDay &&
+          next.solvedToday === s.streak.solvedToday
+        ) {
+          return s;
+        }
+        return { ...s, streak: next };
+      });
+    };
+    window.addEventListener('focus', syncVisitStreak);
+    document.addEventListener('visibilitychange', syncVisitStreak);
+    return () => {
+      window.removeEventListener('focus', syncVisitStreak);
+      document.removeEventListener('visibilitychange', syncVisitStreak);
+    };
+  }, []);
 
   // Persist locally on every update
   useEffect(() => {
@@ -392,13 +483,19 @@ export function usePdrStore(user = null, isBlocked = false) {
       };
 
       const today = todayKey();
-      const yest = yesterdayKey();
-      let streak = { ...s.streak };
-      if (streak.lastDay === today) {
-        streak.solvedToday = (streak.solvedToday || 0) + 1;
-      } else if (streak.lastDay === yest) {
-        streak = { count: (streak.count || 0) + 1, lastDay: today, solvedToday: 1 };
+      const base = evaluateStreakExpiry(s.streak, today);
+      let streak;
+      if (base.lastDay === today) {
+        streak = {
+          count: Math.max(1, base.count || 0),
+          lastDay: today,
+          solvedToday: (base.solvedToday || 0) + 1,
+        };
+      } else if (base.lastDay && base.count > 0) {
+        // Returning within < 7 days of last visit: continue streak +1
+        streak = { count: base.count + 1, lastDay: today, solvedToday: 1 };
       } else {
+        // Fresh start from 0 (first visit or reset after >= 7 days without visiting)
         streak = { count: 1, lastDay: today, solvedToday: 1 };
       }
 
@@ -458,7 +555,7 @@ export function usePdrStore(user = null, isBlocked = false) {
         ...DEFAULT_STATE,
         ...parsed,
         settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
-        streak: { ...DEFAULT_STATE.streak, ...(parsed.streak || {}) },
+        streak: evaluateStreakOnVisit(parsed.streak),
       });
       return true;
     } catch {

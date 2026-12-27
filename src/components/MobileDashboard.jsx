@@ -86,7 +86,11 @@ export function MobileDashboard({
             <span>ГСЦ 2025 · {totalBankCount.toLocaleString('uk-UA')} пит.</span>
           </div>
 
-          <div className="m-streak-pill font-mono" aria-label={`Серія навчання ${streak.count || 0} днів`}>
+          <div
+            className="m-streak-pill font-mono"
+            title="Серія днів: скидається до 0, якщо не заходити 7 днів"
+            aria-label={`Серія навчання ${streak.count || 0} днів (скидання після 7 днів без візиту)`}
+          >
             <Flame size={13} aria-hidden="true" />
             <span>{streak.count || 0} дн.</span>
           </div>

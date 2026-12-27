@@ -119,7 +119,7 @@ export function AnalyticsView({
           </div>
           <div className="kpi-val font-mono">{telemetry.accuracyPct}%</div>
           <span className="kpi-sub">
-            Серія: {streak.count || 0} дн. · Сьогодні: {streak.solvedToday || 0}
+            Серія: {streak.count || 0} дн. · Сьогодні: {streak.solvedToday || 0} · Скидання через 7 дн. без візиту
           </span>
         </div>
       </section>

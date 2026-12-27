@@ -118,7 +118,7 @@ export function DashboardView({
               <strong>1 168</strong> ілюстрацій з PDF
             </span>
             <span aria-hidden="true">·</span>
-            <span>
+            <span title="Серія днів: скидається до 0, якщо не заходити 7 днів">
               <Flame size={14} className="inline-icon-amber" aria-hidden="true" />
               Серія: <strong>{streak.count || 0} дн.</strong>
             </span>
