@@ -145,21 +145,26 @@ function mergeLocalAndCloudState(localState, cloudRow) {
 
 export function applyThemePreference(pref) {
   const meta = document.querySelector('meta[name="color-scheme"]');
+  const sup = document.querySelector('meta[name="supported-color-schemes"]');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
   let resolved = 'dark';
   if (pref === 'light' || pref === 'dark') {
-    if (meta) meta.setAttribute('content', pref);
     resolved = pref;
     try {
       localStorage.setItem('rukh-color-scheme', pref);
     } catch {}
   } else {
-    if (meta) meta.setAttribute('content', 'light dark');
     resolved = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     try {
       localStorage.removeItem('rukh-color-scheme');
     } catch {}
   }
+  const onlyScheme = `only ${resolved}`;
+  if (meta) meta.setAttribute('content', onlyScheme);
+  if (sup) sup.setAttribute('content', onlyScheme);
+  if (themeMeta) themeMeta.setAttribute('content', resolved === 'light' ? '#eef3f9' : '#090b10');
   document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = onlyScheme;
   return resolved;
 }
 

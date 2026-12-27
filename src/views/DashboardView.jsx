@@ -25,6 +25,7 @@ export function DashboardView({
   onSelectCategory,
   telemetry,
   streak,
+  profile,
   topicCount,
   totalBankCount,
   onStartOfficialExam,
@@ -56,6 +57,7 @@ export function DashboardView({
       onSelectCategory={onSelectCategory}
       telemetry={telemetry}
       streak={streak}
+      profile={profile}
       topicCount={topicCount}
       totalBankCount={totalBankCount}
       onStartOfficialExam={onStartOfficialExam}

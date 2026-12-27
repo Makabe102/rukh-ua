@@ -602,6 +602,7 @@ export default function App() {
             onSelectCategory={setCategory}
             telemetry={telemetry}
             streak={state.streak}
+            profile={profile}
             topicCount={categoryTopics.length}
             totalBankCount={questions.length}
             onStartOfficialExam={startOfficialExam}

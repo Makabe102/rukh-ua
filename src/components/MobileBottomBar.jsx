@@ -79,7 +79,9 @@ export function MobileBottomBar({
               className={`m-dock-tab ${view === 'dashboard' && !moreOpen ? 'is-active' : ''}`}
               onClick={() => go('dashboard')}
             >
-              <Home size={20} strokeWidth={2.1} aria-hidden="true" />
+              <span className="m-dock-ic">
+                <Home size={19} strokeWidth={2.2} aria-hidden="true" />
+              </span>
               <span>Головна</span>
             </button>
 
@@ -88,7 +90,9 @@ export function MobileBottomBar({
               className={`m-dock-tab ${view === 'topics' && !moreOpen ? 'is-active' : ''}`}
               onClick={() => go('topics')}
             >
-              <BookOpen size={20} strokeWidth={2.1} aria-hidden="true" />
+              <span className="m-dock-ic">
+                <BookOpen size={19} strokeWidth={2.2} aria-hidden="true" />
+              </span>
               <span>Теми</span>
             </button>
 
@@ -102,7 +106,7 @@ export function MobileBottomBar({
               aria-label="Швидкий запуск офіційного іспиту ГСЦ"
             >
               <span className="m-dock-exam-circle">
-                <ShieldCheck size={21} strokeWidth={2.3} aria-hidden="true" />
+                <ShieldCheck size={22} strokeWidth={2.4} aria-hidden="true" />
               </span>
               <span>Іспит</span>
             </button>
@@ -112,7 +116,9 @@ export function MobileBottomBar({
               className={`m-dock-tab ${view === 'analytics' && !moreOpen ? 'is-active' : ''}`}
               onClick={() => go('analytics')}
             >
-              <BarChart3 size={20} strokeWidth={2.1} aria-hidden="true" />
+              <span className="m-dock-ic">
+                <BarChart3 size={19} strokeWidth={2.2} aria-hidden="true" />
+              </span>
               <span>Аналітика</span>
             </button>
 
@@ -125,7 +131,9 @@ export function MobileBottomBar({
                 onSetMoreOpen(!moreOpen);
               }}
             >
-              <SlidersHorizontal size={20} strokeWidth={2.1} aria-hidden="true" />
+              <span className="m-dock-ic">
+                <SlidersHorizontal size={19} strokeWidth={2.2} aria-hidden="true" />
+              </span>
               <span>Ще</span>
             </button>
           </div>
