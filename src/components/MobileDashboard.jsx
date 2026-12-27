@@ -205,20 +205,8 @@ export function MobileDashboard({
           </span>
         </button>
 
-        {/* Split 80% + 20% Readiness Progress Bar */}
+        {/* Clean Compact Telemetry Strip */}
         <div className="m-split-meter">
-          <div className="m-split-track" aria-hidden="true">
-            <div
-              className="m-split-fill-base"
-              style={{
-                width: `${telemetry.questionsPct > 0 ? Math.max(telemetry.questionsPct, 2) : 0}%`,
-              }}
-            />
-            {telemetry.examBonusUnlocked && (
-              <div className="m-split-fill-bonus" style={{ width: '20%' }} />
-            )}
-            <span className="m-split-tick" />
-          </div>
           <div className="m-split-meta font-mono">
             <span>
               <strong>{telemetry.mastered}</strong>/{telemetry.total} вірно

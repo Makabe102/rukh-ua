@@ -527,13 +527,12 @@
     background: rgba(15, 23, 42, 0.06);
   }
 
-  /* Split 80% + 20% Micro Meter */
+  /* Compact Telemetry Strip (Ring above already displays visual readiness) */
   .m-split-meter {
     display: flex;
     flex-direction: column;
-    gap: 0.34rem;
-    padding: 0.56rem 0.72rem;
-    border-radius: 14px;
+    padding: 0.52rem 0.78rem;
+    border-radius: 13px;
     background: rgba(255, 255, 255, 0.045);
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
@@ -541,43 +540,11 @@
     background: rgba(15, 23, 42, 0.04);
     border-color: rgba(15, 23, 42, 0.08);
   }
-  .m-split-track {
-    position: relative;
-    block-size: 6px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.10);
-    overflow: hidden;
-    display: flex;
-  }
-  :root[data-theme="light"] .m-split-track {
-    background: rgba(15, 23, 42, 0.10);
-  }
-  .m-split-fill-base {
-    block-size: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%);
-    transition: width 0.5s var(--ease-out);
-  }
-  .m-split-fill-bonus {
-    block-size: 100%;
-    background: linear-gradient(90deg, #34d399 0%, #10b981 100%);
-  }
-  .m-split-tick {
-    position: absolute;
-    left: 80%;
-    top: 0;
-    bottom: 0;
-    inline-size: 1.5px;
-    background: rgba(255, 255, 255, 0.45);
-  }
-  :root[data-theme="light"] .m-split-tick {
-    background: rgba(15, 23, 42, 0.32);
-  }
   .m-split-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 0.71rem;
+    font-size: 0.74rem;
     color: var(--ink-secondary);
   }
   .m-split-meta strong {
