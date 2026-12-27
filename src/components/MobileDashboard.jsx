@@ -14,7 +14,7 @@ import {
   Search,
   BarChart3,
   ChevronRight,
-  Bike,
+  Motorbike,
   Car,
   Truck,
   Bus,
@@ -25,7 +25,7 @@ import {
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
 
 const CATEGORY_ICONS = {
-  A: Bike,
+  A: Motorbike,
   B: Car,
   C: Truck,
   D: Bus,
