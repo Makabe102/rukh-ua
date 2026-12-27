@@ -48,14 +48,29 @@
     background: linear-gradient(180deg, rgba(10, 15, 24, 0.50) 0%, rgba(10, 15, 24, 0.12) 72%, transparent 100%);
   }
   .site-header.is-scrolled {
-    background: rgba(10, 12, 18, 0.84);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    backdrop-filter: blur(24px) saturate(180%);
+    background: rgba(10, 12, 18, 0.90);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border-bottom-color: rgba(255, 255, 255, 0.1);
   }
   :root[data-theme="light"] .site-header.is-scrolled {
-    background: rgba(246, 249, 253, 0.88);
+    background: rgba(246, 249, 253, 0.92);
     border-bottom-color: rgba(15, 23, 42, 0.08);
+  }
+
+  /* Kill expensive scrolling backdrop-filter passes on mobile GPU (keeps 60/120fps butter!) */
+  .main-stage .glass-panel,
+  .cat-header-pill,
+  .icon-btn,
+  .auth-header-btn {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .main-stage .glass-panel {
+    background: rgba(15, 19, 28, 0.88);
+  }
+  :root[data-theme="light"] .main-stage .glass-panel {
+    background: rgba(255, 255, 255, 0.93);
   }
 
   .header-inner {
@@ -209,9 +224,7 @@
     gap: 0.42rem;
     padding: 0.26rem 0.65rem;
     border-radius: 999px;
-    background: rgba(12, 15, 22, 0.62);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: rgba(12, 15, 22, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.16);
     font-size: 0.67rem;
     font-weight: 700;
@@ -219,7 +232,7 @@
     color: #f1f5f9;
   }
   :root[data-theme="light"] .m-live-chip {
-    background: rgba(15, 23, 42, 0.56);
+    background: rgba(15, 23, 42, 0.68);
     border-color: rgba(255, 255, 255, 0.28);
     color: #ffffff;
   }
@@ -239,9 +252,7 @@
     gap: 0.28rem;
     padding: 0.26rem 0.65rem;
     border-radius: 999px;
-    background: rgba(245, 158, 11, 0.22);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: rgba(34, 24, 12, 0.84);
     border: 1px solid rgba(251, 191, 36, 0.52);
     color: #fde68a;
     font-size: 0.7rem;
@@ -249,7 +260,7 @@
     forced-color-adjust: none;
   }
   :root[data-theme="light"] .m-streak-pill {
-    background: rgba(15, 23, 42, 0.64);
+    background: rgba(15, 23, 42, 0.76);
     border-color: rgba(251, 191, 36, 0.62);
     color: #fde047;
   }
@@ -319,16 +330,14 @@
     padding: 0 0.82rem;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(15, 18, 26, 0.72);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
-    backdrop-filter: blur(18px) saturate(160%);
+    background: rgba(15, 18, 27, 0.84);
     color: #cbd5e1;
     white-space: nowrap;
     transition: transform 0.14s var(--ease-out), background-color 0.18s, border-color 0.18s, color 0.18s;
   }
   :root[data-theme="light"] .m-cat-pill {
-    background: rgba(255, 255, 255, 0.84);
-    border-color: rgba(255, 255, 255, 0.95);
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(255, 255, 255, 0.96);
     color: #334155;
     box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.25);
   }
@@ -385,29 +394,28 @@
   .m-cockpit-card {
     position: relative;
     overflow: hidden;
+    contain: layout style paint;
     padding: 1rem;
     border-radius: 26px;
     background:
       radial-gradient(120% 85% at 0% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 56%),
-      rgba(15, 18, 27, 0.82);
-    -webkit-backdrop-filter: blur(30px) saturate(185%);
-    backdrop-filter: blur(30px) saturate(185%);
+      rgba(15, 18, 27, 0.88);
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.16),
-      0 22px 46px -14px rgba(0, 0, 0, 0.65);
+      0 20px 42px -14px rgba(0, 0, 0, 0.62);
     display: flex;
     flex-direction: column;
     gap: 0.78rem;
   }
   :root[data-theme="light"] .m-cockpit-card {
     background:
-      radial-gradient(120% 85% at 0% 0%, rgba(245, 158, 11, 0.13) 0%, transparent 55%),
-      rgba(255, 255, 255, 0.90);
-    border-color: rgba(255, 255, 255, 0.96);
+      radial-gradient(120% 85% at 0% 0%, rgba(245, 158, 11, 0.12) 0%, transparent 55%),
+      rgba(255, 255, 255, 0.94);
+    border-color: rgba(255, 255, 255, 0.98);
     box-shadow:
       inset 0 1px 0 #ffffff,
-      0 20px 42px -14px rgba(15, 23, 42, 0.22);
+      0 18px 38px -14px rgba(15, 23, 42, 0.20);
   }
 
   .m-readiness-row {
@@ -731,15 +739,14 @@
   .m-bento-tile {
     position: relative;
     overflow: hidden;
+    contain: layout style paint;
     padding: 0.9rem;
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, 0.13);
-    background: rgba(16, 20, 29, 0.80);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
-    backdrop-filter: blur(26px) saturate(180%);
+    background: rgba(16, 20, 29, 0.88);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      0 14px 32px -14px rgba(0, 0, 0, 0.55);
+      0 14px 30px -14px rgba(0, 0, 0, 0.52);
     text-align: left;
     display: flex;
     flex-direction: column;
@@ -749,27 +756,27 @@
   .m-bento-tile.is-glow-cyan {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(56, 189, 248, 0.16) 0%, transparent 60%),
-      rgba(16, 20, 29, 0.80);
+      rgba(16, 20, 29, 0.88);
   }
   .m-bento-tile.is-glow-emerald {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(52, 211, 153, 0.16) 0%, transparent 60%),
-      rgba(16, 20, 29, 0.80);
+      rgba(16, 20, 29, 0.88);
   }
   .m-bento-tile.is-glow-amber {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(251, 191, 36, 0.16) 0%, transparent 60%),
-      rgba(16, 20, 29, 0.80);
+      rgba(16, 20, 29, 0.88);
   }
   .m-bento-tile.is-glow-violet {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(167, 139, 250, 0.17) 0%, transparent 60%),
-      rgba(16, 20, 29, 0.80);
+      rgba(16, 20, 29, 0.88);
   }
 
   :root[data-theme="light"] .m-bento-tile {
-    background: rgba(255, 255, 255, 0.88);
-    border-color: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.93);
+    border-color: rgba(255, 255, 255, 0.98);
     box-shadow:
       inset 0 1px 0 #ffffff,
       0 14px 28px -12px rgba(15, 23, 42, 0.18);
@@ -777,22 +784,22 @@
   :root[data-theme="light"] .m-bento-tile.is-glow-cyan {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(2, 132, 199, 0.10) 0%, transparent 60%),
-      rgba(255, 255, 255, 0.90);
+      rgba(255, 255, 255, 0.94);
   }
   :root[data-theme="light"] .m-bento-tile.is-glow-emerald {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(5, 150, 105, 0.10) 0%, transparent 60%),
-      rgba(255, 255, 255, 0.90);
+      rgba(255, 255, 255, 0.94);
   }
   :root[data-theme="light"] .m-bento-tile.is-glow-amber {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(245, 158, 11, 0.12) 0%, transparent 60%),
-      rgba(255, 255, 255, 0.90);
+      rgba(255, 255, 255, 0.94);
   }
   :root[data-theme="light"] .m-bento-tile.is-glow-violet {
     background:
       radial-gradient(110% 90% at 0% 0%, rgba(124, 58, 237, 0.10) 0%, transparent 60%),
-      rgba(255, 255, 255, 0.90);
+      rgba(255, 255, 255, 0.94);
   }
 
   .m-bento-tile:active {
@@ -910,17 +917,16 @@
   }
   .m-carousel-card {
     scroll-snap-align: start;
+    contain: layout style paint;
     flex: 0 0 70%;
     max-inline-size: 248px;
     padding: 0.95rem;
     border-radius: 22px;
     border: 1px solid rgba(255, 255, 255, 0.13);
-    background: rgba(16, 20, 29, 0.80);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
-    backdrop-filter: blur(26px) saturate(180%);
+    background: rgba(16, 20, 29, 0.88);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      0 14px 30px -14px rgba(0, 0, 0, 0.55);
+      0 14px 30px -14px rgba(0, 0, 0, 0.52);
     text-align: left;
     display: flex;
     flex-direction: column;
@@ -928,8 +934,8 @@
     transition: transform 0.14s var(--ease-out);
   }
   :root[data-theme="light"] .m-carousel-card {
-    background: rgba(255, 255, 255, 0.88);
-    border-color: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.93);
+    border-color: rgba(255, 255, 255, 0.98);
     box-shadow:
       inset 0 1px 0 #ffffff,
       0 14px 28px -12px rgba(15, 23, 42, 0.18);
@@ -991,16 +997,16 @@
     align-items: end;
     padding: 0.36rem 0.3rem 0.4rem;
     border-radius: 26px;
-    background: rgba(15, 18, 27, 0.90);
-    -webkit-backdrop-filter: blur(30px) saturate(195%);
-    backdrop-filter: blur(30px) saturate(195%);
+    background: rgba(15, 18, 27, 0.93);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.16),
       0 20px 44px -10px rgba(0, 0, 0, 0.68);
   }
   :root[data-theme="light"] .m-dock-inner {
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.95);
     border-color: rgba(15, 23, 42, 0.10);
     box-shadow:
       inset 0 1px 0 #ffffff,
@@ -1409,9 +1415,7 @@
     border-bottom: 0;
     border-left: 0;
     border-right: 0;
-    background: var(--bg-surface-strong);
-    -webkit-backdrop-filter: blur(26px) saturate(180%);
-    backdrop-filter: blur(26px) saturate(180%);
+    background: var(--bg-surface-solid);
     border-top: 1px solid var(--border-strong);
     box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.38);
     gap: 0.6rem;

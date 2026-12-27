@@ -134,51 +134,29 @@ h2[tabindex="-1"]:focus {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: var(--bg-canvas);
+  background: var(--bg-canvas) url('/media/scenic-road-poster.webp') center / cover no-repeat;
+  transform: translateZ(0);
+  contain: strict;
 }
 
 .video-bg-media {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.9s var(--ease-out), filter 0.45s var(--ease-out);
+  transition: opacity 0.6s var(--ease-out);
+  will-change: opacity;
 }
 
-/* Rich cinematic visibility — road & canyon shine clearly while UI stays razor-sharp */
-.video-bg-wrap.is-dark.is-ready .video-bg-media {
-  opacity: 0.86;
-  filter: brightness(0.72) contrast(1.06) saturate(0.95);
-}
-.video-bg-wrap.is-dark.intensity-soft.is-ready .video-bg-media {
-  opacity: 0.52;
-  filter: brightness(0.62) contrast(1.04) saturate(0.84);
-}
-.video-bg-wrap.is-dark.intensity-vivid.is-ready .video-bg-media {
-  opacity: 0.96;
-  filter: brightness(0.84) contrast(1.08) saturate(1.04);
-}
-.video-bg-wrap.is-dark.is-dimmed.is-ready .video-bg-media {
-  opacity: 0.42;
-  filter: brightness(0.54) contrast(1.02) saturate(0.8) blur(3px);
-}
+/* Pure GPU-composited opacity (zero per-frame CSS filter blur/brightness shader passes!) */
+.video-bg-wrap.is-dark.is-ready .video-bg-media { opacity: 0.78; }
+.video-bg-wrap.is-dark.intensity-soft.is-ready .video-bg-media { opacity: 0.44; }
+.video-bg-wrap.is-dark.intensity-vivid.is-ready .video-bg-media { opacity: 0.92; }
+.video-bg-wrap.is-dark.is-dimmed.is-ready .video-bg-media { opacity: 0.34; }
 
-/* Light Daylight mode — 100% CRYSTAL-CLEAR VIVID 4K VIDEO (Zero milky white haze!) */
-.video-bg-wrap.is-light.is-ready .video-bg-media {
-  opacity: 1;
-  filter: brightness(0.96) contrast(1.04) saturate(1.05);
-}
-.video-bg-wrap.is-light.intensity-soft.is-ready .video-bg-media {
-  opacity: 0.72;
-  filter: brightness(0.98) contrast(0.98) saturate(0.92);
-}
-.video-bg-wrap.is-light.intensity-vivid.is-ready .video-bg-media {
-  opacity: 1;
-  filter: brightness(1) contrast(1.06) saturate(1.1);
-}
-.video-bg-wrap.is-light.is-dimmed.is-ready .video-bg-media {
-  opacity: 0.55;
-  filter: brightness(0.92) contrast(0.96) saturate(0.88) blur(4px);
-}
+.video-bg-wrap.is-light.is-ready .video-bg-media { opacity: 0.96; }
+.video-bg-wrap.is-light.intensity-soft.is-ready .video-bg-media { opacity: 0.68; }
+.video-bg-wrap.is-light.intensity-vivid.is-ready .video-bg-media { opacity: 1; }
+.video-bg-wrap.is-light.is-dimmed.is-ready .video-bg-media { opacity: 0.46; }
 
 .video-bg-video {
   position: absolute;

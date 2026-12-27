@@ -42,6 +42,7 @@ export { GoogleLogoSvg };
 export function AccountModal({
   dialogRef,
   openTick,
+  onDialogClose,
   profile,
   authBusy,
   authError,
@@ -79,9 +80,9 @@ export function AccountModal({
     };
   }, [profile, openTick, theme, onRenderGoogleButton]);
 
-  // Live readiness across all 6 driving categories inside user's account profile
+  // Compute all-6-category breakdown ONLY while Account dialog is actually open
   const allCategoryStats = useMemo(() => {
-    if (!profile || !questions?.length) return [];
+    if (!openTick || !profile || !questions?.length) return [];
     return DRIVING_CATEGORIES.map((cat) => {
       const t = computeCategoryTelemetry(questions, topics, cat.id, progress, examHistory);
       return {
@@ -94,7 +95,7 @@ export function AccountModal({
         examBonusUnlocked: t.examBonusUnlocked,
       };
     });
-  }, [profile, questions, topics, progress, examHistory]);
+  }, [openTick, profile, questions, topics, progress, examHistory]);
 
   const syncLabel =
     syncStatus === 'syncing'
@@ -116,6 +117,7 @@ export function AccountModal({
       className="modal-dialog account-dialog"
       closedby="any"
       aria-labelledby="account-dlg-title"
+      onClose={() => onDialogClose?.()}
       onClick={(e) => {
         if (e.target === dialogRef.current) dialogRef.current?.close();
       }}

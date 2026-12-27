@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import {
   Home,
   BookOpen,
@@ -11,26 +11,42 @@ import {
   Sun,
   Moon,
   Monitor,
-  Volume2,
-  VolumeX,
   Sparkles,
   X,
   Menu,
 } from 'lucide-react';
-import { HighwayScene3D } from './components/HighwayScene3D';
 import { VideoBackground } from './components/VideoBackground';
 import { BrandLogo } from './components/BrandLogo';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { AccountModal, GoogleLogoSvg } from './components/AccountModal';
 import { BlockedOverlay } from './components/BlockedOverlay';
 import { DashboardView } from './views/DashboardView';
-import { QuizView } from './views/QuizView';
-import { TopicsView } from './views/TopicsView';
-import { RegulatorView } from './views/RegulatorView';
-import { CheatSheetView } from './views/CheatSheetView';
-import { SearchView } from './views/SearchView';
-import { AnalyticsView } from './views/AnalyticsView';
-import { AdminView } from './views/AdminView';
+
+// Lazy-load Three.js 3D highway & secondary views so initial load skips ~650 kB+ of unused JS!
+const HighwayScene3D = lazy(() =>
+  import('./components/HighwayScene3D').then((m) => ({ default: m.HighwayScene3D }))
+);
+const QuizView = lazy(() =>
+  import('./views/QuizView').then((m) => ({ default: m.QuizView }))
+);
+const TopicsView = lazy(() =>
+  import('./views/TopicsView').then((m) => ({ default: m.TopicsView }))
+);
+const RegulatorView = lazy(() =>
+  import('./views/RegulatorView').then((m) => ({ default: m.RegulatorView }))
+);
+const CheatSheetView = lazy(() =>
+  import('./views/CheatSheetView').then((m) => ({ default: m.CheatSheetView }))
+);
+const SearchView = lazy(() =>
+  import('./views/SearchView').then((m) => ({ default: m.SearchView }))
+);
+const AnalyticsView = lazy(() =>
+  import('./views/AnalyticsView').then((m) => ({ default: m.AnalyticsView }))
+);
+const AdminView = lazy(() =>
+  import('./views/AdminView').then((m) => ({ default: m.AdminView }))
+);
 import { usePdrStore } from './store/usePdrStore';
 import { useGoogleAuth } from './hooks/useGoogleAuth';
 import {
@@ -97,9 +113,11 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [catSheetOpen, setCatSheetOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [accountModalTick, setAccountModalTick] = useState(0);
 
+  const headerRef = useRef(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
   const settingsDlgRef = useRef(null);
   const accountDlgRef = useRef(null);
 
@@ -109,12 +127,28 @@ export default function App() {
     accountDlgRef.current?.showModal();
   }, [clearAuthError]);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+  const handleAccountModalClose = useCallback(() => {
+    setAccountModalTick(0);
   }, []);
+
+  // Zero-re-render DOM class toggle for sticky header blur on scroll
+  useEffect(() => {
+    let rafId = 0;
+    const syncHeader = () => {
+      rafId = 0;
+      const shouldStick = window.scrollY > 24 || viewRef.current !== 'dashboard';
+      headerRef.current?.classList.toggle('is-scrolled', shouldStick);
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(syncHeader);
+    };
+    syncHeader();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [view]);
 
   // Load official GSC PDF question bank
   useEffect(() => {
@@ -145,7 +179,7 @@ export default function App() {
     };
   }, []);
 
-  // View transition navigation with accessibility focus routing (Modern Web Guidance)
+  // Instant 0ms navigation on mobile; smooth view-transition on desktop
   const navigateTo = useCallback((nextView) => {
     setMobileMenuOpen(false);
     setMoreSheetOpen(false);
@@ -155,7 +189,8 @@ export default function App() {
       setView(nextView);
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
-    if (document.startViewTransition) {
+    const useTransition = Boolean(document.startViewTransition) && window.innerWidth > 768;
+    if (useTransition) {
       const tr = document.startViewTransition(apply);
       tr.ready.catch(() => {});
       tr.finished.catch(() => {}).finally(() => {
@@ -163,9 +198,6 @@ export default function App() {
       });
     } else {
       apply();
-      setTimeout(() => {
-        document.getElementById('view-heading')?.focus?.({ preventScroll: true });
-      }, 20);
     }
   }, []);
 
@@ -180,7 +212,8 @@ export default function App() {
       setView('quiz');
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
-    if (document.startViewTransition) {
+    const useTransition = Boolean(document.startViewTransition) && window.innerWidth > 768;
+    if (useTransition) {
       const tr = document.startViewTransition(apply);
       tr.ready.catch(() => {});
       tr.finished.catch(() => {});
@@ -346,19 +379,21 @@ export default function App() {
           intensity={state.settings.bgIntensity || 'balanced'}
         />
       ) : state.settings.bgMode === '3d' ? (
-        <HighwayScene3D
-          mode={state.settings.scene3d === 'off' ? 'active' : state.settings.scene3d}
-          theme={resolvedTheme}
-          dimmed={view === 'quiz'}
-          intensity={state.settings.bgIntensity || 'balanced'}
-          pulseKey={pulseKey}
-        />
+        <Suspense fallback={<div className="scene3d-fallback" aria-hidden="true" />}>
+          <HighwayScene3D
+            mode={state.settings.scene3d === 'off' ? 'active' : state.settings.scene3d}
+            theme={resolvedTheme}
+            dimmed={view === 'quiz'}
+            intensity={state.settings.bgIntensity || 'balanced'}
+            pulseKey={pulseKey}
+          />
+        </Suspense>
       ) : (
         <div className="scene3d-fallback" aria-hidden="true" />
       )}
 
       {/* Floating Minimalist Editorial Header — Frameless at top so 4K Road shines */}
-      <header className={`site-header ${scrolled || view !== 'dashboard' ? 'is-scrolled' : ''}`}>
+      <header ref={headerRef} className={`site-header ${view !== 'dashboard' ? 'is-scrolled' : ''}`}>
         <div className="header-inner">
           <button
             type="button"
@@ -527,75 +562,89 @@ export default function App() {
             authBusy={authBusy}
           />
         ) : view === 'admin' && profile?.isAdmin ? (
-          <AdminView allQuestions={questions} topics={topics} />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <AdminView allQuestions={questions} topics={topics} />
+          </Suspense>
         ) : view === 'quiz' && activeSession ? (
-          <QuizView
-            session={activeSession}
-            progress={state.progress}
-            settings={state.settings}
-            onRecordAnswer={recordAnswer}
-            onToggleBookmark={toggleBookmark}
-            onFinishSession={handleFinishSession}
-            onStartMistakeRetry={(wrongQs) =>
-              launchSession({
-                mode: 'mistakes',
-                title: `Опрацювання помилок (${wrongQs.length})`,
-                category: state.category,
-                questions: wrongQs,
-                timeLimitSec: null,
-                maxMistakes: null,
-                rebuild: () => wrongQs,
-              })
-            }
-            onRestartSession={() =>
-              launchSession({
-                ...activeSession,
-                questions: activeSession.rebuild ? activeSession.rebuild() : activeSession.questions,
-              })
-            }
-            onExit={() => navigateTo(activeSession?.returnView || 'dashboard')}
-            onPulse3D={() => setPulseKey((k) => k + 1)}
-          />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <QuizView
+              session={activeSession}
+              progress={state.progress}
+              settings={state.settings}
+              onRecordAnswer={recordAnswer}
+              onToggleBookmark={toggleBookmark}
+              onFinishSession={handleFinishSession}
+              onStartMistakeRetry={(wrongQs) =>
+                launchSession({
+                  mode: 'mistakes',
+                  title: `Опрацювання помилок (${wrongQs.length})`,
+                  category: state.category,
+                  questions: wrongQs,
+                  timeLimitSec: null,
+                  maxMistakes: null,
+                  rebuild: () => wrongQs,
+                })
+              }
+              onRestartSession={() =>
+                launchSession({
+                  ...activeSession,
+                  questions: activeSession.rebuild ? activeSession.rebuild() : activeSession.questions,
+                })
+              }
+              onExit={() => navigateTo(activeSession?.returnView || 'dashboard')}
+              onPulse3D={() => setPulseKey((k) => k + 1)}
+            />
+          </Suspense>
         ) : view === 'topics' ? (
-          <TopicsView
-            topics={topics}
-            allQuestions={questions}
-            category={state.category}
-            progress={state.progress}
-            onStartTopic={startTopic}
-          />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <TopicsView
+              topics={topics}
+              allQuestions={questions}
+              category={state.category}
+              progress={state.progress}
+              onStartTopic={startTopic}
+            />
+          </Suspense>
         ) : view === 'regulator' ? (
-          <RegulatorView allQuestions={questions} />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <RegulatorView allQuestions={questions} />
+          </Suspense>
         ) : view === 'cheatsheet' ? (
-          <CheatSheetView />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <CheatSheetView />
+          </Suspense>
         ) : view === 'search' ? (
-          <SearchView
-            allQuestions={questions}
-            category={state.category}
-            onStartCustomQuiz={(qs, title) =>
-              launchSession({
-                mode: 'search',
-                title,
-                category: state.category,
-                questions: qs,
-                timeLimitSec: null,
-                maxMistakes: null,
-                returnView: 'search',
-                rebuild: () => qs,
-              })
-            }
-          />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <SearchView
+              allQuestions={questions}
+              category={state.category}
+              onStartCustomQuiz={(qs, title) =>
+                launchSession({
+                  mode: 'search',
+                  title,
+                  category: state.category,
+                  questions: qs,
+                  timeLimitSec: null,
+                  maxMistakes: null,
+                  returnView: 'search',
+                  rebuild: () => qs,
+                })
+              }
+            />
+          </Suspense>
         ) : view === 'analytics' ? (
-          <AnalyticsView
-            allQuestions={questions}
-            topics={topics}
-            category={state.category}
-            progress={state.progress}
-            examHistory={state.examHistory}
-            telemetry={telemetry}
-            streak={state.streak}
-            onStartTopic={startTopic}
-          />
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <AnalyticsView
+              allQuestions={questions}
+              topics={topics}
+              category={state.category}
+              progress={state.progress}
+              examHistory={state.examHistory}
+              telemetry={telemetry}
+              streak={state.streak}
+              onStartTopic={startTopic}
+            />
+          </Suspense>
         ) : (
           <DashboardView
             category={state.category}
@@ -658,6 +707,7 @@ export default function App() {
       <AccountModal
         dialogRef={accountDlgRef}
         openTick={accountModalTick}
+        onDialogClose={handleAccountModalClose}
         profile={profile}
         authBusy={authBusy}
         authError={authError}
