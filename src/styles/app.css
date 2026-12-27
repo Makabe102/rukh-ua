@@ -2538,6 +2538,200 @@ dialog::backdrop {
 .modal-text { margin: 0.7rem 0 1.25rem; color: var(--ink-secondary); font-size: 0.94rem; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.65rem; margin-top: 1.25rem; }
 
+.settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.28rem;
+  margin-bottom: 1.05rem;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.settings-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  padding: 0.56rem 0.75rem;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  transition: background-color 0.16s, color 0.16s;
+}
+.settings-tab:hover:not(.is-active) {
+  color: var(--ink-primary);
+}
+.settings-tab.is-active {
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.3);
+}
+.settings-tab-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+}
+
+.yt-bg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+  padding: 0.9rem;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.yt-bg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.yt-bg-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  color: var(--ink-primary);
+}
+.yt-bg-icon {
+  color: #ef4444;
+  flex-shrink: 0;
+}
+.yt-bg-badge {
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  color: var(--signal-crimson);
+  white-space: nowrap;
+}
+.yt-bg-form {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+.yt-bg-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 0.58rem 0.78rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-solid);
+  color: var(--ink-primary);
+  font-size: 0.84rem;
+  outline: none;
+  transition: border-color 0.16s;
+}
+.yt-bg-input:focus {
+  border-color: var(--signal-amber-bright);
+}
+.yt-bg-input.has-error {
+  border-color: var(--signal-crimson);
+}
+.yt-bg-apply {
+  flex-shrink: 0;
+  border-radius: 12px;
+  padding-inline: 0.9rem;
+}
+.yt-bg-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.56rem 0.72rem;
+  border-radius: 11px;
+  background: var(--signal-crimson-soft);
+  border: 1px solid color-mix(in oklab, var(--signal-crimson) 42%, transparent);
+  color: var(--signal-crimson);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.38;
+}
+.yt-bg-error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.yt-bg-active {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.52rem;
+  border-radius: 13px;
+  background: var(--bg-elevated);
+  border: 1px solid color-mix(in oklab, var(--signal-emerald) 38%, transparent);
+}
+.yt-bg-thumb {
+  inline-size: 74px;
+  block-size: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #090b10;
+}
+.yt-bg-active-info {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+.yt-bg-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--signal-emerald);
+}
+.yt-bg-meta {
+  font-size: 0.71rem;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.yt-bg-reset {
+  flex-shrink: 0;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.76rem;
+}
+.yt-bg-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+.yt-bg-hint code {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 5px;
+  background: var(--bg-hover);
+}
+@media (max-width: 520px) {
+  .yt-bg-form {
+    flex-direction: column;
+  }
+  .yt-bg-apply {
+    inline-size: 100%;
+    min-block-size: 42px;
+  }
+  .yt-bg-active {
+    flex-wrap: wrap;
+  }
+  .yt-bg-reset {
+    inline-size: 100%;
+  }
+}
+
 .settings-stack { display: flex; flex-direction: column; gap: 1.05rem; }
 .setting-block { display: flex; flex-direction: column; gap: 0.45rem; }
 .setting-label { font-size: 0.82rem; font-weight: 700; color: var(--ink-secondary); }

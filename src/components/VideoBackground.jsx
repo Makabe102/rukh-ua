@@ -1,4 +1,9 @@
-import React, { useEffect, useRef, useState, memo } from 'react';
+import React, { useEffect, useRef, useState, memo, useMemo } from 'react';
+import {
+  buildYoutubeEmbedUrl,
+  buildYoutubeThumbUrl,
+  isValidYoutubeId,
+} from '../utils/youtube';
 
 const DESKTOP_VIDEO_SRC = '/media/scenic-road.mp4?t=9m10s';
 const MOBILE_VIDEO_SRC = '/media/scenic-road-mobile.mp4';
@@ -17,26 +22,42 @@ function isMobileViewport() {
 }
 
 /**
- * GPU-friendly adaptive HTML5 road backdrop:
- * - Instant 47 KB WebP poster so first paint has zero blank frame
- * - Mobile serves ultra-light 4 MB 24fps fastdecode video (vs 39 MB 1080p desktop)
- * - Auto-pauses video during active mobile quizzes & background tabs for 0% decoder lag
+ * GPU-friendly adaptive background:
+ * - Default: built-in road video (4 MB fast-decode on mobile, 1080p on desktop)
+ * - Custom YouTube mode: strict youtube-nocookie.com borderless looping iframe
  * - Respects Save-Data & prefers-reduced-motion with crisp static poster
  */
 export const VideoBackground = memo(function VideoBackground({
   theme = 'dark',
   dimmed = false,
   intensity = 'balanced',
+  customYoutube = null,
 }) {
   const videoRef = useRef(null);
   const [stillOnly] = useState(shouldUseStillBackdrop);
   const [mobile] = useState(isMobileViewport);
   const [readyToShow, setReadyToShow] = useState(stillOnly);
 
+  const hasCustomYoutube = Boolean(customYoutube && isValidYoutubeId(customYoutube.videoId));
+  const youtubeEmbedUrl = useMemo(
+    () =>
+      hasCustomYoutube
+        ? buildYoutubeEmbedUrl(customYoutube.videoId, customYoutube.startSec)
+        : null,
+    [hasCustomYoutube, customYoutube?.videoId, customYoutube?.startSec]
+  );
+  const youtubeThumbUrl = useMemo(
+    () => (hasCustomYoutube ? buildYoutubeThumbUrl(customYoutube.videoId) : null),
+    [hasCustomYoutube, customYoutube?.videoId]
+  );
+
   const videoSrc = mobile ? MOBILE_VIDEO_SRC : DESKTOP_VIDEO_SRC;
 
   useEffect(() => {
-    if (stillOnly) return;
+    if (stillOnly || hasCustomYoutube) {
+      setReadyToShow(true);
+      return;
+    }
     const el = videoRef.current;
     if (!el) return;
 
@@ -67,7 +88,7 @@ export const VideoBackground = memo(function VideoBackground({
     return () => {
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [stillOnly, mobile, dimmed]);
+  }, [stillOnly, hasCustomYoutube, mobile, dimmed]);
 
   return (
     <div
@@ -85,11 +106,22 @@ export const VideoBackground = memo(function VideoBackground({
       <div className="video-bg-media">
         {stillOnly ? (
           <img
-            src={POSTER_SRC}
+            src={youtubeThumbUrl || POSTER_SRC}
             alt=""
             className="video-bg-video"
             decoding="async"
             fetchPriority="low"
+          />
+        ) : hasCustomYoutube && youtubeEmbedUrl ? (
+          <iframe
+            key={youtubeEmbedUrl}
+            className="video-bg-iframe"
+            src={youtubeEmbedUrl}
+            title="Власне фонове відео YouTube"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            tabIndex={-1}
+            onLoad={() => setReadyToShow(true)}
           />
         ) : (
           <video

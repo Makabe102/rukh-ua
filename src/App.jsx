@@ -14,7 +14,17 @@ import {
   Sparkles,
   X,
   Menu,
+  Film,
+  SlidersHorizontal,
+  RotateCcw,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
+import {
+  parseYoutubeUrl,
+  buildYoutubeThumbUrl,
+  formatYoutubeStart,
+} from './utils/youtube';
 import { VideoBackground } from './components/VideoBackground';
 import { BrandLogo } from './components/BrandLogo';
 import { MobileBottomBar } from './components/MobileBottomBar';
@@ -114,6 +124,9 @@ export default function App() {
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [catSheetOpen, setCatSheetOpen] = useState(false);
   const [accountModalTick, setAccountModalTick] = useState(0);
+  const [settingsTab, setSettingsTab] = useState('general'); // 'general' | 'background'
+  const [ytInput, setYtInput] = useState('');
+  const [ytError, setYtError] = useState('');
 
   const headerRef = useRef(null);
   const viewRef = useRef(view);
@@ -362,6 +375,47 @@ export default function App() {
     [recordExamResult]
   );
 
+  const openSettingsModal = useCallback(
+    (tab = 'general') => {
+      setSettingsTab(tab);
+      setYtError('');
+      setYtInput(state.settings.customYoutubeBg?.url || '');
+      settingsDlgRef.current?.showModal();
+    },
+    [state.settings.customYoutubeBg]
+  );
+
+  const handleApplyYoutubeBg = useCallback(
+    (e) => {
+      e.preventDefault();
+      const parsed = parseYoutubeUrl(ytInput);
+      if (!parsed.ok) {
+        setYtError(parsed.error);
+        return;
+      }
+      setYtError('');
+      setYtInput(parsed.url);
+      updateSettings({
+        bgMode: 'video',
+        customYoutubeBg: {
+          videoId: parsed.videoId,
+          startSec: parsed.startSec,
+          url: parsed.url,
+        },
+      });
+    },
+    [ytInput, updateSettings]
+  );
+
+  const handleResetYoutubeBg = useCallback(() => {
+    setYtError('');
+    setYtInput('');
+    updateSettings({
+      bgMode: 'video',
+      customYoutubeBg: null,
+    });
+  }, [updateSettings]);
+
   // Quick 2-state theme flip following Modern Web Guidance
   const quickToggleTheme = () => {
     const next = resolvedTheme === 'dark' ? 'light' : 'dark';
@@ -371,12 +425,13 @@ export default function App() {
 
   return (
     <div className="app-root">
-      {/* Adaptive Background: Local HD Road Video (from 09:10) or 3D Highway WebGL */}
+      {/* Adaptive Background: Local Road Video / Custom YouTube Video / 3D Highway WebGL */}
       {state.settings.bgMode === 'video' ? (
         <VideoBackground
           theme={resolvedTheme}
           dimmed={view === 'quiz'}
           intensity={state.settings.bgIntensity || 'balanced'}
+          customYoutube={state.settings.customYoutubeBg}
         />
       ) : state.settings.bgMode === '3d' ? (
         <Suspense fallback={<div className="scene3d-fallback" aria-hidden="true" />}>
@@ -501,7 +556,7 @@ export default function App() {
             <button
               type="button"
               className="icon-btn"
-              onClick={() => settingsDlgRef.current?.showModal()}
+              onClick={() => openSettingsModal('general')}
               aria-label="Налаштування кокпіту"
               title="Налаштування"
             >
@@ -686,7 +741,7 @@ export default function App() {
           onStartMistakes={startMistakes}
           onStartBookmarks={startBookmarks}
           onOpenAccount={openAccountModal}
-          onOpenSettings={() => settingsDlgRef.current?.showModal()}
+          onOpenSettings={() => openSettingsModal('general')}
         />
       )}
 
@@ -749,121 +804,237 @@ export default function App() {
           </form>
         </div>
 
+        <div className="settings-tabs" role="tablist" aria-label="Розділи налаштувань">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={settingsTab === 'general'}
+            className={`settings-tab ${settingsTab === 'general' ? 'is-active' : ''}`}
+            onClick={() => setSettingsTab('general')}
+          >
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            <span>Загальні</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={settingsTab === 'background'}
+            className={`settings-tab ${settingsTab === 'background' ? 'is-active' : ''}`}
+            onClick={() => setSettingsTab('background')}
+          >
+            <Film size={15} aria-hidden="true" />
+            <span>Задній фон</span>
+            {state.settings.customYoutubeBg?.videoId && (
+              <span className="settings-tab-dot" aria-label="Активне власне YouTube-відео" />
+            )}
+          </button>
+        </div>
+
         <div className="settings-stack">
-          {/* Tri-state color scheme */}
-          <div className="setting-block">
-            <span className="setting-label">Тема інтерфейсу</span>
-            <div className="segmented-control">
-              {[
-                { id: 'dark', label: 'Ніч (Кокпіт)', icon: Moon },
-                { id: 'light', label: 'День', icon: Sun },
-                { id: 'system', label: 'Системна', icon: Monitor },
-              ].map((opt) => {
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`seg-btn ${state.settings.theme === opt.id ? 'is-active' : ''}`}
-                    onClick={() => updateSettings({ theme: opt.id })}
-                  >
-                    <Icon size={15} />
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Background Type Selector */}
-          <div className="setting-block">
-            <span className="setting-label">Задній фон платформи</span>
-            <div className="segmented-control">
-              {[
-                { id: 'video', label: 'Відео (9:10)' },
-                { id: '3d', label: '3D Траса WebGL' },
-                { id: 'off', label: 'Без фону' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`seg-btn ${state.settings.bgMode === opt.id ? 'is-active' : ''}`}
-                  onClick={() => updateSettings({ bgMode: opt.id })}
-                >
-                  <Sparkles size={14} />
-                  <span>{opt.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Background Opacity / Mood (Applies to both Video and 3D) */}
-          {(state.settings.bgMode === 'video' || state.settings.bgMode === '3d') && (
-            <div className="setting-block">
-              <span className="setting-label">Видимість та насиченість фону</span>
-              <div className="segmented-control">
-                {[
-                  { id: 'soft', label: 'Легкий' },
-                  { id: 'balanced', label: 'Баланс' },
-                  { id: 'vivid', label: 'Виразний' },
-                ].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`seg-btn ${
-                      (state.settings.bgIntensity || 'balanced') === opt.id ? 'is-active' : ''
-                    }`}
-                    onClick={() => updateSettings({ bgIntensity: opt.id })}
-                  >
-                    <span>{opt.label}</span>
-                  </button>
-                ))}
+          {settingsTab === 'general' ? (
+            <>
+              {/* Tri-state color scheme */}
+              <div className="setting-block">
+                <span className="setting-label">Тема інтерфейсу</span>
+                <div className="segmented-control">
+                  {[
+                    { id: 'dark', label: 'Ніч (Кокпіт)', icon: Moon },
+                    { id: 'light', label: 'День', icon: Sun },
+                    { id: 'system', label: 'Системна', icon: Monitor },
+                  ].map((opt) => {
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`seg-btn ${state.settings.theme === opt.id ? 'is-active' : ''}`}
+                        onClick={() => updateSettings({ theme: opt.id })}
+                      >
+                        <Icon size={15} />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+
+              {/* Toggles */}
+              <label className="setting-toggle" htmlFor="setting-sound">
+                <div>
+                  <strong>Звукові підказки кокпіту</strong>
+                  <span>Легкий відгук при правильній або помилковій відповіді</span>
+                </div>
+                <input
+                  id="setting-sound"
+                  name="sound"
+                  type="checkbox"
+                  checked={state.settings.sound}
+                  onChange={(e) => updateSettings({ sound: e.target.checked })}
+                />
+              </label>
+
+              <label className="setting-toggle" htmlFor="setting-strict">
+                <div>
+                  <strong>Суворий режим ТСЦ МВС</strong>
+                  <span>Автоматично зупиняти офіційний іспит після 3-ї помилки</span>
+                </div>
+                <input
+                  id="setting-strict"
+                  name="strictExamStop"
+                  type="checkbox"
+                  checked={state.settings.strictExamStop}
+                  onChange={(e) => updateSettings({ strictExamStop: e.target.checked })}
+                />
+              </label>
+
+              <label className="setting-toggle" htmlFor="setting-autoadvance">
+                <div>
+                  <strong>Автоперехід у навчанні</strong>
+                  <span>Миттєво переходити до наступного питання при правильній відповіді</span>
+                </div>
+                <input
+                  id="setting-autoadvance"
+                  name="autoAdvance"
+                  type="checkbox"
+                  checked={state.settings.autoAdvance}
+                  onChange={(e) => updateSettings({ autoAdvance: e.target.checked })}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              {/* Background Type Selector (Clean "Відео" label without 9:10) */}
+              <div className="setting-block">
+                <span className="setting-label">Тип заднього фону</span>
+                <div className="segmented-control">
+                  {[
+                    { id: 'video', label: 'Відео' },
+                    { id: '3d', label: '3D Траса WebGL' },
+                    { id: 'off', label: 'Без фону' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`seg-btn ${state.settings.bgMode === opt.id ? 'is-active' : ''}`}
+                      onClick={() => updateSettings({ bgMode: opt.id })}
+                    >
+                      <Sparkles size={14} />
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom YouTube-Only Video Background */}
+              <div className="yt-bg-card">
+                <div className="yt-bg-head">
+                  <div className="yt-bg-title">
+                    <svg
+                      width="20"
+                      height="14"
+                      viewBox="0 0 24 17"
+                      className="yt-bg-icon"
+                      aria-hidden="true"
+                    >
+                      <rect width="24" height="17" rx="4.5" fill="#ef4444" />
+                      <path d="M9.8 5.1v6.8l5.8-3.4-5.8-3.4Z" fill="#ffffff" />
+                    </svg>
+                    <strong>Власне відео з YouTube</strong>
+                  </div>
+                  <span className="yt-bg-badge font-mono">Тільки YouTube</span>
+                </div>
+
+                <form className="yt-bg-form" onSubmit={handleApplyYoutubeBg} noValidate>
+                  <input
+                    id="setting-yt-url"
+                    name="youtubeUrl"
+                    type="url"
+                    inputMode="url"
+                    className={`yt-bg-input ${ytError ? 'has-error' : ''}`}
+                    placeholder="https://youtu.be/... або youtube.com/watch?v=..."
+                    value={ytInput}
+                    onChange={(e) => {
+                      setYtInput(e.target.value);
+                      if (ytError) setYtError('');
+                    }}
+                    aria-label="Посилання на відео YouTube"
+                  />
+                  <button type="submit" className="btn btn-primary btn-sm yt-bg-apply">
+                    Поставити
+                  </button>
+                </form>
+
+                {ytError && (
+                  <div className="yt-bg-error" role="alert">
+                    <AlertCircle size={15} aria-hidden="true" />
+                    <span>{ytError}</span>
+                  </div>
+                )}
+
+                {state.settings.customYoutubeBg?.videoId ? (
+                  <div className="yt-bg-active">
+                    <img
+                      src={buildYoutubeThumbUrl(state.settings.customYoutubeBg.videoId)}
+                      alt=""
+                      className="yt-bg-thumb"
+                    />
+                    <div className="yt-bg-active-info">
+                      <span className="yt-bg-status">
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                        <span>Активно на фоні</span>
+                      </span>
+                      <span className="yt-bg-meta font-mono">
+                        ID: {state.settings.customYoutubeBg.videoId}
+                        {state.settings.customYoutubeBg.startSec > 0
+                          ? ` · з ${formatYoutubeStart(state.settings.customYoutubeBg.startSec)}`
+                          : ''}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm yt-bg-reset"
+                      onClick={handleResetYoutubeBg}
+                      title="Повернути стандартне відео дороги"
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                      <span>Скинути</span>
+                    </button>
+                  </div>
+                ) : (
+                  <p className="yt-bg-hint">
+                    Вставте посилання з <strong>youtube.com</strong> або <strong>youtu.be</strong>{' '}
+                    (підтримуються Shorts і таймкод <code>?t=...</code>). Відтворюється без звуку
+                    по колу.
+                  </p>
+                )}
+              </div>
+
+              {/* Background Opacity / Mood (Applies to Video, YouTube, and 3D) */}
+              {(state.settings.bgMode === 'video' || state.settings.bgMode === '3d') && (
+                <div className="setting-block">
+                  <span className="setting-label">Видимість та насиченість фону</span>
+                  <div className="segmented-control">
+                    {[
+                      { id: 'soft', label: 'Легкий' },
+                      { id: 'balanced', label: 'Баланс' },
+                      { id: 'vivid', label: 'Виразний' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`seg-btn ${
+                          (state.settings.bgIntensity || 'balanced') === opt.id ? 'is-active' : ''
+                        }`}
+                        onClick={() => updateSettings({ bgIntensity: opt.id })}
+                      >
+                        <span>{opt.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
-
-          {/* Toggles */}
-          <label className="setting-toggle" htmlFor="setting-sound">
-            <div>
-              <strong>Звукові підказки кокпіту</strong>
-              <span>Легкий відгук при правильній або помилковій відповіді</span>
-            </div>
-            <input
-              id="setting-sound"
-              name="sound"
-              type="checkbox"
-              checked={state.settings.sound}
-              onChange={(e) => updateSettings({ sound: e.target.checked })}
-            />
-          </label>
-
-          <label className="setting-toggle" htmlFor="setting-strict">
-            <div>
-              <strong>Суворий режим ТСЦ МВС</strong>
-              <span>Автоматично зупиняти офіційний іспит після 3-ї помилки</span>
-            </div>
-            <input
-              id="setting-strict"
-              name="strictExamStop"
-              type="checkbox"
-              checked={state.settings.strictExamStop}
-              onChange={(e) => updateSettings({ strictExamStop: e.target.checked })}
-            />
-          </label>
-
-          <label className="setting-toggle" htmlFor="setting-autoadvance">
-            <div>
-              <strong>Автоперехід у навчанні</strong>
-              <span>Миттєво переходити до наступного питання при правильній відповіді</span>
-            </div>
-            <input
-              id="setting-autoadvance"
-              name="autoAdvance"
-              type="checkbox"
-              checked={state.settings.autoAdvance}
-              onChange={(e) => updateSettings({ autoAdvance: e.target.checked })}
-            />
-          </label>
         </div>
 
         <form method="dialog" className="modal-actions">

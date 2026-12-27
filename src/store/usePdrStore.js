@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
+import { sanitizeCustomYoutubeBg } from '../utils/youtube';
 
 const STORAGE_KEY = 'rukh_pdr_state_v1';
 
@@ -13,6 +14,7 @@ const DEFAULT_STATE = {
     theme: 'dark', // 'dark' | 'light' | 'system'
     bgMode: 'video', // 'video' | '3d' | 'off'
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
+    customYoutubeBg: null, // { videoId, startSec, url } | null
     scene3d: 'active', // 'active' | 'calm' | 'off'
     sound: true,
     strictExamStop: true,
@@ -124,7 +126,11 @@ function loadInitial() {
       progress: sanitizePlainObject(parsed.progress),
       examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory.slice(0, 60) : [],
       ticketStatus: {},
-      settings: { ...DEFAULT_STATE.settings, ...sanitizePlainObject(parsed.settings) },
+      settings: {
+        ...DEFAULT_STATE.settings,
+        ...sanitizePlainObject(parsed.settings),
+        customYoutubeBg: sanitizeCustomYoutubeBg(parsed.settings?.customYoutubeBg),
+      },
       streak: evaluateStreakOnVisit(parsed.streak),
     };
   } catch {
@@ -199,6 +205,11 @@ function mergeLocalAndCloudState(localState, cloudRow) {
     ...(cloudRow.settings && typeof cloudRow.settings === 'object' ? cloudRow.settings : {}),
     ...localState.settings,
   };
+  mergedSettings.customYoutubeBg = sanitizeCustomYoutubeBg(
+    localState.settings?.customYoutubeBg !== undefined
+      ? localState.settings.customYoutubeBg
+      : cloudRow.settings?.customYoutubeBg
+  );
 
   return {
     ...localState,
