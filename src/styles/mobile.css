@@ -358,34 +358,33 @@
     opacity: 0.84;
   }
 
-  /* Active Pill: Luminous Amber-Gold Ring Obsidian (Dark) / Deep Obsidian-Gold (Light) */
+  /* Active Pill: Variant #4 Deep Cobalt Slate (Mobile-only, Force-Dark proof!) */
   .m-cat-pill.is-active {
-    background: linear-gradient(135deg, rgba(251, 191, 36, 0.24) 0%, rgba(245, 158, 11, 0.12) 100%),
-      rgba(16, 20, 29, 0.9);
-    border: 1.5px solid #fbbf24;
-    color: #ffffff;
-    box-shadow: 0 8px 22px -8px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(254, 243, 199, 0.25);
+    background: linear-gradient(135deg, #1d3c63 0%, #142945 100%);
+    border: 1.25px solid rgba(56, 189, 248, 0.54);
+    color: #f8fafc;
+    box-shadow: 0 8px 20px -8px rgba(14, 165, 233, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     forced-color-adjust: none;
   }
   .m-cat-pill.is-active .m-cat-pill-ic {
-    color: #fbbf24;
+    color: #38bdf8;
     opacity: 1;
   }
   .m-cat-pill.is-active .m-cat-pill-name {
-    color: #fde68a;
+    color: #bae6fd;
     opacity: 1;
   }
   :root[data-theme="light"] .m-cat-pill.is-active {
-    background: #0f172a;
-    border: 1.5px solid #0f172a;
-    color: #ffffff;
-    box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.45);
+    background: linear-gradient(135deg, #1d3c63 0%, #142945 100%);
+    border: 1.25px solid rgba(2, 132, 199, 0.52);
+    color: #f8fafc;
+    box-shadow: 0 8px 20px -8px rgba(20, 41, 69, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
   :root[data-theme="light"] .m-cat-pill.is-active .m-cat-pill-ic {
-    color: #fbbf24;
+    color: #38bdf8;
   }
   :root[data-theme="light"] .m-cat-pill.is-active .m-cat-pill-name {
-    color: #cbd5e1;
+    color: #bae6fd;
   }
 
   /* ========================================================================
@@ -1265,14 +1264,15 @@
     text-align: left;
   }
   .m-cat-sheet-item.is-active {
-    background: linear-gradient(135deg, rgba(251, 191, 36, 0.20) 0%, rgba(245, 158, 11, 0.08) 100%);
-    color: var(--ink-primary);
-    border: 1.5px solid #fbbf24;
+    background: linear-gradient(135deg, #1d3c63 0%, #142945 100%);
+    color: #f8fafc;
+    border: 1.25px solid rgba(56, 189, 248, 0.54);
+    forced-color-adjust: none;
   }
   :root[data-theme="light"] .m-cat-sheet-item.is-active {
-    background: #0f172a;
-    color: #ffffff;
-    border-color: #0f172a;
+    background: linear-gradient(135deg, #1d3c63 0%, #142945 100%);
+    color: #f8fafc;
+    border-color: rgba(2, 132, 199, 0.52);
   }
   .m-cat-sheet-code {
     min-inline-size: 64px;
@@ -1284,8 +1284,8 @@
     text-align: center;
   }
   .m-cat-sheet-item.is-active .m-cat-sheet-code {
-    background: rgba(251, 191, 36, 0.24);
-    color: #fbbf24;
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
   }
   .m-cat-sheet-info {
     flex: 1 1 auto;
@@ -1302,7 +1302,7 @@
     opacity: 0.78;
   }
   .m-cat-sheet-check {
-    color: #fbbf24;
+    color: #38bdf8;
     flex-shrink: 0;
   }
 
