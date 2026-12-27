@@ -15,6 +15,7 @@ const DEFAULT_STATE = {
     bgMode: 'video', // 'video' | '3d' | 'off'
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
     customYoutubeBg: null, // { videoId, startSec, url } | null
+    settingsUpdatedAt: 0,
     scene3d: 'active', // 'active' | 'calm' | 'off'
     sound: true,
     strictExamStop: true,
@@ -130,6 +131,7 @@ function loadInitial() {
         ...DEFAULT_STATE.settings,
         ...sanitizePlainObject(parsed.settings),
         customYoutubeBg: sanitizeCustomYoutubeBg(parsed.settings?.customYoutubeBg),
+        settingsUpdatedAt: Math.max(0, Number(parsed.settings?.settingsUpdatedAt) || 0),
       },
       streak: evaluateStreakOnVisit(parsed.streak),
     };
@@ -200,16 +202,32 @@ function mergeLocalAndCloudState(localState, cloudRow) {
   mergedStreak = evaluateStreakOnVisit(mergedStreak, today);
 
   const cloudHasData = Object.keys(cloudProgress).length > 0 || cloudExams.length > 0;
-  const mergedSettings = {
-    ...DEFAULT_STATE.settings,
-    ...(cloudRow.settings && typeof cloudRow.settings === 'object' ? cloudRow.settings : {}),
-    ...localState.settings,
-  };
-  mergedSettings.customYoutubeBg = sanitizeCustomYoutubeBg(
-    localState.settings?.customYoutubeBg !== undefined
-      ? localState.settings.customYoutubeBg
-      : cloudRow.settings?.customYoutubeBg
-  );
+
+  // Cross-device settings sync (Last-Write-Wins by settingsUpdatedAt so laptop <-> phone stay identical!)
+  const cloudCfg = sanitizePlainObject(cloudRow.settings);
+  const localCfg = sanitizePlainObject(localState.settings);
+  const cloudHasCfg = Object.keys(cloudCfg).length > 0;
+  const cloudTs =
+    Math.max(0, Number(cloudCfg.settingsUpdatedAt) || 0) ||
+    (cloudHasCfg && cloudRow.updated_at ? Date.parse(cloudRow.updated_at) || 1 : 0);
+  const localTs = Math.max(0, Number(localCfg.settingsUpdatedAt) || 0);
+
+  const cloudWinsSettings = cloudHasCfg && cloudTs >= localTs;
+  const mergedSettings = cloudWinsSettings
+    ? {
+        ...DEFAULT_STATE.settings,
+        ...localCfg,
+        ...cloudCfg,
+        customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
+        settingsUpdatedAt: cloudTs,
+      }
+    : {
+        ...DEFAULT_STATE.settings,
+        ...cloudCfg,
+        ...localCfg,
+        customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
+        settingsUpdatedAt: localTs,
+      };
 
   return {
     ...localState,
@@ -412,7 +430,7 @@ export function usePdrStore(user = null, isBlocked = false) {
 
     const pullIfStale = () => {
       if (document.hidden || !navigator.onLine) return;
-      if (Date.now() - lastPullRef.current < 15000) return;
+      if (Date.now() - lastPullRef.current < 2500) return;
       syncFromCloud(user.id, false);
     };
 
@@ -435,7 +453,7 @@ export function usePdrStore(user = null, isBlocked = false) {
       }
     };
 
-    const intervalId = setInterval(pullIfStale, 45000);
+    const intervalId = setInterval(pullIfStale, 15000);
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('focus', pullIfStale);
     window.addEventListener('online', onOnline);
@@ -461,7 +479,7 @@ export function usePdrStore(user = null, isBlocked = false) {
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       pushStateToCloud(user.id, stateRef.current);
-    }, 850);
+    }, 450);
 
     return () => clearTimeout(saveTimerRef.current);
   }, [state, user?.id, isBlocked, pushStateToCloud]);
@@ -471,7 +489,14 @@ export function usePdrStore(user = null, isBlocked = false) {
   }, []);
 
   const updateSettings = useCallback((patch) => {
-    setState((s) => ({ ...s, settings: { ...s.settings, ...patch } }));
+    setState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        ...patch,
+        settingsUpdatedAt: Date.now(),
+      },
+    }));
   }, []);
 
   const recordAnswer = useCallback((questionId, isCorrect) => {

@@ -65,11 +65,10 @@ export const VideoBackground = memo(function VideoBackground({
     el.muted = true;
     el.defaultMuted = true;
 
-    const shouldPause = () => document.hidden || (mobile && dimmed);
-
+    // Never pause during tests/quizzes/views — only pause when browser tab is hidden
     const syncPlayback = () => {
       if (!el) return;
-      if (shouldPause()) {
+      if (document.hidden) {
         el.pause();
         return;
       }
@@ -89,7 +88,7 @@ export const VideoBackground = memo(function VideoBackground({
     return () => {
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [stillOnly, hasCustomYoutube, mobile, dimmed]);
+  }, [stillOnly, hasCustomYoutube]);
 
   return (
     <div
