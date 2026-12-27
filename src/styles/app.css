@@ -135,19 +135,20 @@ h2[tabindex="-1"]:focus {
   overflow: hidden;
   pointer-events: none;
   background: var(--bg-canvas);
-  transform: translateZ(0);
-  contain: strict;
 }
 
 .video-bg-media {
   position: absolute;
   inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   opacity: 0.78;
   transition: opacity 0.45s var(--ease-out);
-  will-change: opacity;
 }
 
-/* Pure GPU-composited opacity over solid canvas (zero poster ghosting, zero filter lag!) */
+/* Pure GPU-composited opacity over solid canvas (zero poster ghosting, zero OOPIF DPR clipping!) */
 .video-bg-wrap.is-dark .video-bg-media { opacity: 0.78; }
 .video-bg-wrap.is-dark.intensity-soft .video-bg-media { opacity: 0.44; }
 .video-bg-wrap.is-dark.intensity-vivid .video-bg-media { opacity: 0.92; }
@@ -157,6 +158,23 @@ h2[tabindex="-1"]:focus {
 .video-bg-wrap.is-light.intensity-soft .video-bg-media { opacity: 0.68; }
 .video-bg-wrap.is-light.intensity-vivid .video-bg-media { opacity: 1; }
 .video-bg-wrap.is-light.is-dimmed .video-bg-media { opacity: 0.46; }
+
+/* Keep YouTube OOPIF at opacity:1 (no extra GPU render surface!) and dim via scrim instead */
+.video-bg-wrap.is-youtube .video-bg-media { opacity: 1 !important; }
+.video-bg-wrap.is-youtube.is-dark.intensity-soft .video-bg-scrim {
+  background: rgba(8, 10, 15, 0.72);
+}
+.video-bg-wrap.is-youtube.is-dark.intensity-vivid .video-bg-scrim {
+  background:
+    linear-gradient(100deg, rgba(8, 10, 15, 0.52) 0%, rgba(8, 10, 15, 0.22) 44%, rgba(8, 10, 15, 0.08) 100%),
+    linear-gradient(180deg, rgba(8, 10, 15, 0.36) 0%, transparent 30%, rgba(8, 10, 15, 0.45) 100%);
+}
+.video-bg-wrap.is-youtube.is-light.intensity-soft .video-bg-scrim {
+  background: rgba(235, 240, 246, 0.44);
+}
+.video-bg-wrap.is-youtube.is-dark.is-dimmed .video-bg-scrim {
+  background: rgba(8, 10, 15, 0.78);
+}
 
 .video-bg-video {
   position: absolute;
@@ -170,13 +188,11 @@ h2[tabindex="-1"]:focus {
   user-select: none;
 }
 
+/* Zero-transform flexbox cover sizing: immune to Chromium OOPIF DPR>1 clipping on phones & HiDPI */
 .video-bg-iframe {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  inline-size: max(100vw, 177.78dvh);
-  block-size: max(100dvh, 56.25vw);
-  transform: translate(-50%, -50%) scale(1.15);
+  flex: 0 0 auto;
+  inline-size: max(116vw, 206dvh);
+  block-size: max(116dvh, 65.25vw);
   border: 0;
   pointer-events: none;
 }
@@ -529,6 +545,12 @@ h2[tabindex="-1"]:focus {
   background: var(--bg-surface-strong);
   -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
+}
+
+@media (min-width: 1081px) {
+  .mobile-nav {
+    display: none !important;
+  }
 }
 
 .mobile-nav-link {

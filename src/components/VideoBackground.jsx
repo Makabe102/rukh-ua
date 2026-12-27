@@ -34,6 +34,7 @@ export const VideoBackground = memo(function VideoBackground({
   customYoutube = null,
 }) {
   const videoRef = useRef(null);
+  const iframeRef = useRef(null);
   const [stillOnly] = useState(shouldUseStillBackdrop);
   const [mobile] = useState(isMobileViewport);
   const [readyToShow, setReadyToShow] = useState(stillOnly);
@@ -97,6 +98,7 @@ export const VideoBackground = memo(function VideoBackground({
         theme === 'light' ? 'is-light' : 'is-dark',
         dimmed ? 'is-dimmed' : '',
         `intensity-${intensity}`,
+        hasCustomYoutube ? 'is-youtube' : '',
         readyToShow ? 'is-ready' : '',
       ]
         .filter(Boolean)
@@ -114,6 +116,7 @@ export const VideoBackground = memo(function VideoBackground({
           />
         ) : hasCustomYoutube && youtubeEmbedUrl ? (
           <iframe
+            ref={iframeRef}
             key={youtubeEmbedUrl}
             className="video-bg-iframe"
             src={youtubeEmbedUrl}
@@ -121,7 +124,22 @@ export const VideoBackground = memo(function VideoBackground({
             allow="autoplay; encrypted-media; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             tabIndex={-1}
-            onLoad={() => setReadyToShow(true)}
+            onLoad={() => {
+              setReadyToShow(true);
+              try {
+                const win = iframeRef.current?.contentWindow;
+                if (win) {
+                  win.postMessage(
+                    JSON.stringify({ event: 'command', func: 'mute', args: [] }),
+                    'https://www.youtube-nocookie.com'
+                  );
+                  win.postMessage(
+                    JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+                    'https://www.youtube-nocookie.com'
+                  );
+                }
+              } catch {}
+            }}
           />
         ) : (
           <video

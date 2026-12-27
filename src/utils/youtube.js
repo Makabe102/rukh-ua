@@ -66,7 +66,11 @@ export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
     playsinline: '1',
     loop: '1',
     playlist: videoId,
+    enablejsapi: '1',
   });
+  if (typeof window !== 'undefined' && window.location?.origin?.startsWith('http')) {
+    params.set('origin', window.location.origin);
+  }
   const start = Math.max(0, Math.min(86400, Math.floor(Number(startSec) || 0)));
   if (start > 0) params.set('start', String(start));
   return `https://www.youtube-nocookie.com/embed/${videoId}?${params.toString()}`;
