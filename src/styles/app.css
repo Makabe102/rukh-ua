@@ -152,12 +152,12 @@ h2[tabindex="-1"]:focus {
 .video-bg-wrap.is-dark .video-bg-media { opacity: 0.78; }
 .video-bg-wrap.is-dark.intensity-soft .video-bg-media { opacity: 0.44; }
 .video-bg-wrap.is-dark.intensity-vivid .video-bg-media { opacity: 0.92; }
-.video-bg-wrap.is-dark.is-dimmed .video-bg-media { opacity: 0.34; }
+.video-bg-wrap.is-dark.is-dimmed .video-bg-media { opacity: calc(0.88 - var(--quiz-scrim-alpha, 0.56) * 0.55); }
 
 .video-bg-wrap.is-light .video-bg-media { opacity: 0.96; }
 .video-bg-wrap.is-light.intensity-soft .video-bg-media { opacity: 0.68; }
 .video-bg-wrap.is-light.intensity-vivid .video-bg-media { opacity: 1; }
-.video-bg-wrap.is-light.is-dimmed .video-bg-media { opacity: 0.46; }
+.video-bg-wrap.is-light.is-dimmed .video-bg-media { opacity: calc(0.96 - var(--quiz-scrim-light-alpha, 0.46) * 0.55); }
 
 /* Keep YouTube OOPIF at opacity:1 (no extra GPU render surface!) and dim via scrim instead */
 .video-bg-wrap.is-youtube .video-bg-media { opacity: 1 !important; }
@@ -173,7 +173,7 @@ h2[tabindex="-1"]:focus {
   background: rgba(235, 240, 246, 0.44);
 }
 .video-bg-wrap.is-youtube.is-dark.is-dimmed .video-bg-scrim {
-  background: rgba(8, 10, 15, 0.78);
+  background: rgba(8, 10, 15, var(--quiz-scrim-alpha, 0.56));
 }
 
 .video-bg-video {
@@ -308,7 +308,7 @@ h2[tabindex="-1"]:focus {
     linear-gradient(180deg, rgba(8, 10, 15, 0.54) 0%, rgba(8, 10, 15, 0.08) 28%, rgba(8, 10, 15, 0.22) 70%, rgba(8, 10, 15, 0.76) 100%);
 }
 .video-bg-wrap.is-dark.is-dimmed .video-bg-scrim {
-  background: rgba(8, 10, 15, 0.68);
+  background: rgba(8, 10, 15, var(--quiz-scrim-alpha, 0.56));
 }
 .video-bg-wrap.is-light .video-bg-scrim {
   background:
@@ -316,7 +316,7 @@ h2[tabindex="-1"]:focus {
     linear-gradient(180deg, rgba(12, 16, 24, 0.34) 0%, rgba(12, 16, 24, 0.04) 26%, rgba(12, 16, 24, 0.12) 72%, rgba(12, 16, 24, 0.46) 100%);
 }
 .video-bg-wrap.is-light.is-dimmed .video-bg-scrim {
-  background: rgba(235, 240, 246, 0.52);
+  background: rgba(235, 240, 246, var(--quiz-scrim-light-alpha, 0.46));
 }
 
 /* ==========================================================================
@@ -1541,6 +1541,112 @@ h2[tabindex="-1"]:focus {
   font-size: 0.78rem;
   color: var(--ink-muted);
   padding-inline: 0.4rem;
+}
+
+/* Dynamic User-Controlled Quiz Panel Transparency */
+.quiz-shell .glass-panel {
+  background: rgba(14, 16, 22, var(--quiz-panel-alpha, 0.72));
+  -webkit-backdrop-filter: blur(var(--quiz-blur, 18px)) saturate(160%);
+  backdrop-filter: blur(var(--quiz-blur, 18px)) saturate(160%);
+  transition: background-color 0.2s var(--ease-out);
+}
+:root[data-theme="light"] .quiz-shell .glass-panel {
+  background: rgba(255, 255, 255, var(--quiz-panel-alpha, 0.80));
+}
+.quiz-shell .option-btn:not(.is-correct):not(.is-wrong) {
+  background: rgba(20, 24, 34, var(--quiz-opt-alpha, 0.70));
+}
+:root[data-theme="light"] .quiz-shell .option-btn:not(.is-correct):not(.is-wrong) {
+  background: rgba(255, 255, 255, var(--quiz-opt-alpha, 0.82));
+}
+.is-quiz-sheer .quiz-shell .q-stem,
+.is-quiz-sheer .quiz-shell .opt-text,
+.is-quiz-sheer .quiz-shell .quiz-mode-title {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.72);
+}
+:root[data-theme="light"] .is-quiz-sheer .quiz-shell .q-stem,
+:root[data-theme="light"] .is-quiz-sheer .quiz-shell .opt-text,
+:root[data-theme="light"] .is-quiz-sheer .quiz-shell .quiz-mode-title {
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+}
+
+.quiz-opacity-bar {
+  padding: 0.72rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.quiz-opacity-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.quiz-opacity-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+.quiz-opacity-quick {
+  display: inline-flex;
+  gap: 0.3rem;
+  margin-inline-start: auto;
+}
+.quiz-opacity-close {
+  inline-size: 30px;
+  block-size: 30px;
+}
+
+.opacity-val-pill {
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-primary);
+}
+.opacity-control-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.72rem 0.8rem;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.opacity-slider {
+  inline-size: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+.opacity-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.opacity-preset-btn {
+  padding: 0.34rem 0.55rem;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-solid);
+  color: var(--ink-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  forced-color-adjust: none;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.opacity-preset-btn:hover:not(.is-active) {
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+.opacity-preset-btn.is-active {
+  background: linear-gradient(135deg, #1d3c63 0%, #142945 100%);
+  border-color: rgba(56, 189, 248, 0.54);
+  color: #f8fafc;
 }
 
 .quiz-stage {

@@ -72,6 +72,19 @@
   :root[data-theme="light"] .main-stage .glass-panel {
     background: rgba(255, 255, 255, 0.93);
   }
+  /* Allow user's custom quiz panel transparency slider to work on mobile too! */
+  .main-stage .quiz-shell .glass-panel {
+    background: rgba(14, 16, 22, var(--quiz-panel-alpha, 0.78));
+  }
+  :root[data-theme="light"] .main-stage .quiz-shell .glass-panel {
+    background: rgba(255, 255, 255, var(--quiz-panel-alpha, 0.84));
+  }
+  .main-stage .quiz-shell .quiz-footer {
+    background: rgba(14, 16, 22, var(--quiz-panel-alpha, 0.86));
+  }
+  :root[data-theme="light"] .main-stage .quiz-shell .quiz-footer {
+    background: rgba(255, 255, 255, var(--quiz-panel-alpha, 0.90));
+  }
 
   .header-inner {
     min-block-size: 56px;

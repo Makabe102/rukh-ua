@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Keyboard,
   X,
+  Eye,
 } from 'lucide-react';
 import { formatTimeMMSS } from '../utils/examBuilder';
 import { playTone } from '../utils/sound';
@@ -24,6 +25,7 @@ export function QuizView({
   session,
   progress,
   settings,
+  onUpdateSettings,
   onRecordAnswer,
   onToggleBookmark,
   onFinishSession,
@@ -38,6 +40,8 @@ export function QuizView({
 
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState({}); // { [idx]: selectedOptionIdx }
+  const [opacityOpen, setOpacityOpen] = useState(false);
+  const quizOpacityPct = Math.max(15, Math.min(100, Number(settings?.quizPanelOpacity) || 75));
   const [secondsLeft, setSecondsLeft] = useState(timeLimitSec || 0);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -504,6 +508,17 @@ export function QuizView({
 
           <button
             type="button"
+            className={`icon-btn ${opacityOpen ? 'is-bookmarked' : ''}`}
+            onClick={() => setOpacityOpen((v) => !v)}
+            aria-label="Прозорість панелі тесту"
+            aria-expanded={opacityOpen}
+            title={`Прозорість панелі: ${quizOpacityPct}%`}
+          >
+            <Eye size={17} />
+          </button>
+
+          <button
+            type="button"
             className={`icon-btn ${isBookmarked ? 'is-bookmarked' : ''}`}
             onClick={() => onToggleBookmark(currentQ.id)}
             aria-label={isBookmarked ? 'Прибрати із закладок' : 'Додати в закладки (B)'}
@@ -513,6 +528,49 @@ export function QuizView({
           </button>
         </div>
       </div>
+
+      {/* Inline Quick Transparency Popover right inside active quiz */}
+      {opacityOpen && onUpdateSettings && (
+        <div className="quiz-opacity-bar glass-panel" role="region" aria-label="Прозорість панелі тесту">
+          <div className="quiz-opacity-top">
+            <span className="quiz-opacity-lbl">
+              <Eye size={14} aria-hidden="true" />
+              <span>Прозорість панелі тесту</span>
+            </span>
+            <span className="opacity-val-pill font-mono">{quizOpacityPct}%</span>
+            <div className="quiz-opacity-quick">
+              {[25, 55, 85].map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`opacity-preset-btn ${quizOpacityPct === v ? 'is-active' : ''}`}
+                  onClick={() => onUpdateSettings({ quizPanelOpacity: v })}
+                >
+                  {v}%
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="icon-btn quiz-opacity-close"
+              onClick={() => setOpacityOpen(false)}
+              aria-label="Сховати панель прозорості"
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <input
+            type="range"
+            min={15}
+            max={100}
+            step={5}
+            value={quizOpacityPct}
+            onChange={(e) => onUpdateSettings({ quizPanelOpacity: Number(e.target.value) })}
+            className="opacity-slider"
+            aria-label="Рівень непрозорості панелі тесту"
+          />
+        </div>
+      )}
 
       {/* Question Number Navigator Strip */}
       <nav ref={qStripRef} className="q-nav-strip glass-panel" aria-label="Навігація по питаннях">

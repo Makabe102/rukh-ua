@@ -15,6 +15,7 @@ const DEFAULT_STATE = {
     bgMode: 'video', // 'video' | '3d' | 'off'
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
     bgQuality: 'auto', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
+    quizPanelOpacity: 75, // 15..100 (% opacity of quiz panels)
     customYoutubeBg: null, // { videoId, startSec, url } | null
     settingsUpdatedAt: 0,
     scene3d: 'active', // 'active' | 'calm' | 'off'
@@ -116,6 +117,12 @@ function sanitizeCategory(cat) {
   return VALID_CATEGORIES.has(cat) ? cat : 'B';
 }
 
+function sanitizeQuizOpacity(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 75;
+  return Math.max(15, Math.min(100, Math.round(n)));
+}
+
 function loadInitial() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -132,6 +139,7 @@ function loadInitial() {
         ...DEFAULT_STATE.settings,
         ...sanitizePlainObject(parsed.settings),
         bgQuality: sanitizeVideoQuality(parsed.settings?.bgQuality),
+        quizPanelOpacity: sanitizeQuizOpacity(parsed.settings?.quizPanelOpacity),
         customYoutubeBg: sanitizeCustomYoutubeBg(parsed.settings?.customYoutubeBg),
         settingsUpdatedAt: Math.max(0, Number(parsed.settings?.settingsUpdatedAt) || 0),
       },
@@ -221,6 +229,7 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...localCfg,
         ...cloudCfg,
         bgQuality: sanitizeVideoQuality(cloudCfg.bgQuality),
+        quizPanelOpacity: sanitizeQuizOpacity(cloudCfg.quizPanelOpacity),
         customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
         settingsUpdatedAt: cloudTs,
       }
@@ -229,6 +238,7 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...cloudCfg,
         ...localCfg,
         bgQuality: sanitizeVideoQuality(localCfg.bgQuality),
+        quizPanelOpacity: sanitizeQuizOpacity(localCfg.quizPanelOpacity),
         customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
         settingsUpdatedAt: localTs,
       };

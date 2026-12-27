@@ -445,8 +445,21 @@ export default function App() {
     updateSettings({ theme: next === sys ? 'system' : next });
   };
 
+  const quizOpacityPct = Math.max(15, Math.min(100, Number(state.settings.quizPanelOpacity) || 75));
+  const quizOpacityNorm = quizOpacityPct / 100;
+  const quizRootVars = useMemo(
+    () => ({
+      '--quiz-panel-alpha': (0.14 + quizOpacityNorm * 0.78).toFixed(3),
+      '--quiz-opt-alpha': (0.20 + quizOpacityNorm * 0.68).toFixed(3),
+      '--quiz-blur': `${Math.round(quizOpacityNorm * 24)}px`,
+      '--quiz-scrim-alpha': (0.16 + quizOpacityNorm * 0.54).toFixed(3),
+      '--quiz-scrim-light-alpha': (0.12 + quizOpacityNorm * 0.44).toFixed(3),
+    }),
+    [quizOpacityNorm]
+  );
+
   return (
-    <div className="app-root">
+    <div className={`app-root ${quizOpacityPct <= 45 ? 'is-quiz-sheer' : ''}`} style={quizRootVars}>
       {/* Adaptive Background: Local Road Video / Custom YouTube Video / 3D Highway WebGL */}
       {state.settings.bgMode === 'video' ? (
         <VideoBackground
@@ -652,6 +665,7 @@ export default function App() {
               session={activeSession}
               progress={state.progress}
               settings={state.settings}
+              onUpdateSettings={updateSettings}
               onRecordAnswer={recordAnswer}
               onToggleBookmark={toggleBookmark}
               onFinishSession={handleFinishSession}
@@ -1112,6 +1126,43 @@ export default function App() {
                   )}
                 </div>
               )}
+
+              {/* Quiz Panel Transparency Slider (Live across Desktop & Mobile) */}
+              <div className="setting-block">
+                <div className="quality-head">
+                  <span className="setting-label">Прозорість панелі тесту</span>
+                  <span className="opacity-val-pill font-mono">{quizOpacityPct}%</span>
+                </div>
+                <div className="opacity-control-box">
+                  <input
+                    id="setting-quiz-opacity"
+                    type="range"
+                    min={15}
+                    max={100}
+                    step={5}
+                    value={quizOpacityPct}
+                    onChange={(e) => updateSettings({ quizPanelOpacity: Number(e.target.value) })}
+                    className="opacity-slider"
+                    aria-label="Прозорість панелі тесту у відсотках"
+                  />
+                  <div className="opacity-presets">
+                    {[
+                      { label: 'Скло (25%)', val: 25 },
+                      { label: 'Баланс (60%)', val: 60 },
+                      { label: 'Щільна (95%)', val: 95 },
+                    ].map((p) => (
+                      <button
+                        key={p.val}
+                        type="button"
+                        className={`opacity-preset-btn ${quizOpacityPct === p.val ? 'is-active' : ''}`}
+                        onClick={() => updateSettings({ quizPanelOpacity: p.val })}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
               {/* Background Opacity / Mood (Applies to Video, YouTube, and 3D) */}
               {(state.settings.bgMode === 'video' || state.settings.bgMode === '3d') && (
