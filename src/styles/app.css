@@ -197,6 +197,28 @@ h2[tabindex="-1"]:focus {
   pointer-events: none;
 }
 
+/* Smooth cover curtain masking YouTube startup spinner & || pause overlay until autohidden */
+.video-bg-yt-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center center;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.9s var(--ease-out);
+}
+.video-bg-yt-curtain.is-hidden {
+  opacity: 0;
+}
+
+/* Ensure scrim always sits above both the YouTube iframe and its startup curtain */
+.video-bg-scrim {
+  z-index: 2;
+}
+
 /* Cinema Scrim: subtle natural depth behind pure-white hero text in BOTH modes (ZERO milky fog!) */
 .video-bg-scrim {
   position: absolute;

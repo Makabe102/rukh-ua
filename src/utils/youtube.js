@@ -54,6 +54,8 @@ export function formatYoutubeStart(seconds) {
 
 export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
   if (!isValidYoutubeId(videoId)) return null;
+  // Omit `playlist` so YouTube never renders Prev/Next (|< >|) HUD buttons;
+  // looping is handled seamlessly via postMessage seekTo before video end.
   const params = new URLSearchParams({
     autoplay: '1',
     mute: '1',
@@ -64,9 +66,8 @@ export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
     disablekb: '1',
     fs: '0',
     playsinline: '1',
-    loop: '1',
-    playlist: videoId,
     enablejsapi: '1',
+    widgetid: '1',
   });
   if (typeof window !== 'undefined' && window.location?.origin?.startsWith('http')) {
     params.set('origin', window.location.origin);
@@ -79,6 +80,11 @@ export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
 export function buildYoutubeThumbUrl(videoId) {
   if (!isValidYoutubeId(videoId)) return null;
   return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+}
+
+export function buildYoutubeMaxThumbUrl(videoId) {
+  if (!isValidYoutubeId(videoId)) return null;
+  return `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
 }
 
 export function sanitizeCustomYoutubeBg(raw) {
