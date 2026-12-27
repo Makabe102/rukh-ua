@@ -1,0 +1,826 @@
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+  Home,
+  BookOpen,
+  Compass,
+  FileText,
+  Search,
+  BarChart3,
+  Shield,
+  Settings,
+  Sun,
+  Moon,
+  Monitor,
+  Volume2,
+  VolumeX,
+  Sparkles,
+  X,
+  Menu,
+} from 'lucide-react';
+import { HighwayScene3D } from './components/HighwayScene3D';
+import { VideoBackground } from './components/VideoBackground';
+import { BrandLogo } from './components/BrandLogo';
+import { MobileBottomBar } from './components/MobileBottomBar';
+import { AccountModal, GoogleLogoSvg } from './components/AccountModal';
+import { BlockedOverlay } from './components/BlockedOverlay';
+import { DashboardView } from './views/DashboardView';
+import { QuizView } from './views/QuizView';
+import { TopicsView } from './views/TopicsView';
+import { RegulatorView } from './views/RegulatorView';
+import { CheatSheetView } from './views/CheatSheetView';
+import { SearchView } from './views/SearchView';
+import { AnalyticsView } from './views/AnalyticsView';
+import { AdminView } from './views/AdminView';
+import { usePdrStore } from './store/usePdrStore';
+import { useGoogleAuth } from './hooks/useGoogleAuth';
+import {
+  DRIVING_CATEGORIES,
+  filterQuestionsForCategory,
+  filterTopicsForCategory,
+} from './data/pdrReference';
+import {
+  buildOfficialExam,
+  buildSmartAdaptiveMix,
+  computeCategoryTelemetry,
+} from './utils/examBuilder';
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Головна', icon: Home },
+  { id: 'topics', label: 'Теми', icon: BookOpen },
+  { id: 'regulator', label: 'Регулювальник', icon: Compass },
+  { id: 'cheatsheet', label: 'Шпаргалка', icon: FileText },
+  { id: 'search', label: 'Пошук', icon: Search },
+  { id: 'analytics', label: 'Аналітика', icon: BarChart3 },
+];
+
+export default function App() {
+  const {
+    user,
+    profile,
+    authBusy,
+    authError,
+    clearAuthError,
+    refreshAccountProfile,
+    renderGoogleButton,
+    signInWithGoogleOAuth,
+    signOut,
+  } = useGoogleAuth();
+
+  const {
+    state,
+    resolvedTheme,
+    syncStatus,
+    lastSyncedAt,
+    setCategory,
+    updateSettings,
+    recordAnswer,
+    toggleBookmark,
+    recordExamResult,
+  } = usePdrStore(user, Boolean(profile?.isBlocked));
+
+  const navItems = useMemo(
+    () =>
+      profile?.isAdmin
+        ? [...NAV_ITEMS, { id: 'admin', label: 'Адмін', icon: Shield, isAdminNav: true }]
+        : NAV_ITEMS,
+    [profile?.isAdmin]
+  );
+
+  const [questions, setQuestions] = useState([]);
+  const [topics, setTopics] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  const [view, setView] = useState('dashboard');
+  const [activeSession, setActiveSession] = useState(null);
+  const [pulseKey, setPulseKey] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [catSheetOpen, setCatSheetOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [accountModalTick, setAccountModalTick] = useState(0);
+
+  const settingsDlgRef = useRef(null);
+  const accountDlgRef = useRef(null);
+
+  const openAccountModal = useCallback(() => {
+    clearAuthError();
+    setAccountModalTick((t) => t + 1);
+    accountDlgRef.current?.showModal();
+  }, [clearAuthError]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Load official GSC PDF question bank
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      fetch('/data/topics.json').then((r) => {
+        if (!r.ok) throw new Error('Не вдалося завантажити topics.json');
+        return r.json();
+      }),
+      fetch('/data/questions.json').then((r) => {
+        if (!r.ok) throw new Error('Не вдалося завантажити questions.json');
+        return r.json();
+      }),
+    ])
+      .then(([tData, qData]) => {
+        if (!alive) return;
+        setTopics(tData);
+        setQuestions(qData);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setLoadError(err.message || 'Помилка завантаження бази ПДР');
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // View transition navigation with accessibility focus routing (Modern Web Guidance)
+  const navigateTo = useCallback((nextView) => {
+    setMobileMenuOpen(false);
+    setMoreSheetOpen(false);
+    setCatSheetOpen(false);
+    const apply = () => {
+      setActiveSession(null);
+      setView(nextView);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    if (document.startViewTransition) {
+      const tr = document.startViewTransition(apply);
+      tr.ready.catch(() => {});
+      tr.finished.catch(() => {}).finally(() => {
+        document.getElementById('view-heading')?.focus?.({ preventScroll: true });
+      });
+    } else {
+      apply();
+      setTimeout(() => {
+        document.getElementById('view-heading')?.focus?.({ preventScroll: true });
+      }, 20);
+    }
+  }, []);
+
+  const launchSession = useCallback((sessionConfig) => {
+    setMobileMenuOpen(false);
+    setMoreSheetOpen(false);
+    setCatSheetOpen(false);
+    setPulseKey((k) => k + 1);
+    const next = { ...sessionConfig, sessionId: `s_${Date.now()}_${Math.random()}` };
+    const apply = () => {
+      setActiveSession(next);
+      setView('quiz');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    if (document.startViewTransition) {
+      const tr = document.startViewTransition(apply);
+      tr.ready.catch(() => {});
+      tr.finished.catch(() => {});
+    } else {
+      apply();
+    }
+  }, []);
+
+  // Derived category data & telemetry
+  const categoryQuestions = useMemo(
+    () => filterQuestionsForCategory(questions, state.category),
+    [questions, state.category]
+  );
+
+  const categoryTopics = useMemo(
+    () => filterTopicsForCategory(topics, state.category),
+    [topics, state.category]
+  );
+
+  const telemetry = useMemo(
+    () =>
+      computeCategoryTelemetry(
+        questions,
+        topics,
+        state.category,
+        state.progress,
+        state.examHistory
+      ),
+    [questions, topics, state.category, state.progress, state.examHistory]
+  );
+
+  const activeCat = DRIVING_CATEGORIES.find((c) => c.id === state.category) || DRIVING_CATEGORIES[0];
+
+  // Mode launchers
+  const startOfficialExam = () => {
+    const qs = buildOfficialExam(questions, state.category, 20);
+    launchSession({
+      mode: 'exam',
+      title: `Офіційний іспит ГСЦ · ${activeCat.code}`,
+      category: state.category,
+      questions: qs,
+      timeLimitSec: 20 * 60,
+      maxMistakes: 2,
+      rebuild: () => buildOfficialExam(questions, state.category, 20),
+    });
+  };
+
+  const startInstructorExam = () => {
+    const qs = buildOfficialExam(questions, state.category, 30);
+    launchSession({
+      mode: 'instructor',
+      title: `Іспит викладача · ${activeCat.code}`,
+      category: state.category,
+      questions: qs,
+      timeLimitSec: 25 * 60,
+      maxMistakes: 2,
+      rebuild: () => buildOfficialExam(questions, state.category, 30),
+    });
+  };
+
+  const startSmartMix = () => {
+    const qs = buildSmartAdaptiveMix(questions, state.category, state.progress, 20);
+    launchSession({
+      mode: 'smart',
+      title: `Розумне тренування · ${activeCat.code}`,
+      category: state.category,
+      questions: qs,
+      timeLimitSec: null,
+      maxMistakes: null,
+      rebuild: () => buildSmartAdaptiveMix(questions, state.category, state.progress, 20),
+    });
+  };
+
+  const startExpress20 = () => {
+    const pool = categoryQuestions.slice().sort(() => Math.random() - 0.5).slice(0, 20);
+    launchSession({
+      mode: 'express',
+      title: `Експрес 20 випадкових · ${activeCat.code}`,
+      category: state.category,
+      questions: pool,
+      timeLimitSec: null,
+      maxMistakes: null,
+      rebuild: () => categoryQuestions.slice().sort(() => Math.random() - 0.5).slice(0, 20),
+    });
+  };
+
+  const startMarathon = () => {
+    launchSession({
+      mode: 'marathon',
+      title: `Марафон · Усі питання ${activeCat.code}`,
+      category: state.category,
+      questions: categoryQuestions,
+      timeLimitSec: null,
+      maxMistakes: null,
+      rebuild: () => categoryQuestions,
+    });
+  };
+
+  const startMistakes = () => {
+    const qs = categoryQuestions.filter((q) => state.progress[q.id]?.lastWrong);
+    if (!qs.length) return;
+    launchSession({
+      mode: 'mistakes',
+      title: `Робота над помилками · ${activeCat.code}`,
+      category: state.category,
+      questions: qs,
+      timeLimitSec: null,
+      maxMistakes: null,
+      rebuild: () => categoryQuestions.filter((q) => state.progress[q.id]?.lastWrong),
+    });
+  };
+
+  const startBookmarks = () => {
+    const qs = categoryQuestions.filter((q) => state.progress[q.id]?.bookmarked);
+    if (!qs.length) return;
+    launchSession({
+      mode: 'bookmarks',
+      title: `Обрані питання · ${activeCat.code}`,
+      category: state.category,
+      questions: qs,
+      timeLimitSec: null,
+      maxMistakes: null,
+      rebuild: () => categoryQuestions.filter((q) => state.progress[q.id]?.bookmarked),
+    });
+  };
+
+  const startTopic = (topic, qs, customTitle) => {
+    launchSession({
+      mode: 'topic',
+      title: customTitle || `Тема ${topic.code}: ${topic.shortTitle}`,
+      category: state.category,
+      questions: qs,
+      timeLimitSec: null,
+      maxMistakes: null,
+      returnView: 'topics',
+      rebuild: () => qs,
+    });
+  };
+
+  const handleFinishSession = useCallback(
+    (res) => {
+      if (res.mode === 'exam' || res.mode === 'instructor') {
+        recordExamResult(res);
+      }
+    },
+    [recordExamResult]
+  );
+
+  // Quick 2-state theme flip following Modern Web Guidance
+  const quickToggleTheme = () => {
+    const next = resolvedTheme === 'dark' ? 'light' : 'dark';
+    const sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    updateSettings({ theme: next === sys ? 'system' : next });
+  };
+
+  return (
+    <div className="app-root">
+      {/* Adaptive Background: Local HD Road Video (from 09:10) or 3D Highway WebGL */}
+      {state.settings.bgMode === 'video' ? (
+        <VideoBackground
+          theme={resolvedTheme}
+          dimmed={view === 'quiz'}
+          intensity={state.settings.bgIntensity || 'balanced'}
+        />
+      ) : state.settings.bgMode === '3d' ? (
+        <HighwayScene3D
+          mode={state.settings.scene3d === 'off' ? 'active' : state.settings.scene3d}
+          theme={resolvedTheme}
+          dimmed={view === 'quiz'}
+          intensity={state.settings.bgIntensity || 'balanced'}
+          pulseKey={pulseKey}
+        />
+      ) : (
+        <div className="scene3d-fallback" aria-hidden="true" />
+      )}
+
+      {/* Floating Minimalist Editorial Header — Frameless at top so 4K Road shines */}
+      <header className={`site-header ${scrolled || view !== 'dashboard' ? 'is-scrolled' : ''}`}>
+        <div className="header-inner">
+          <button
+            type="button"
+            className="logo-btn"
+            onClick={() => navigateTo('dashboard')}
+            aria-label="На головну РУХ ПДР"
+          >
+            <BrandLogo compact />
+          </button>
+
+          <nav className="main-nav" aria-label="Основна навігація">
+            {navItems.map((item) => {
+              const isActive = view === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-link ${isActive ? 'is-active' : ''} ${
+                    item.isAdminNav ? 'is-admin-nav' : ''
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => navigateTo(item.id)}
+                >
+                  {item.isAdminNav && <Shield size={14} aria-hidden="true" />}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="cat-header-pill font-mono"
+              onClick={() => {
+                if (window.innerWidth <= 768) {
+                  setMoreSheetOpen(false);
+                  setCatSheetOpen(true);
+                } else {
+                  navigateTo('dashboard');
+                }
+              }}
+              title={`Активна категорія: ${activeCat.fullName}`}
+            >
+              {activeCat.code}
+            </button>
+
+            <button
+              type="button"
+              className={`auth-header-btn ${profile ? 'is-signed-in' : ''}`}
+              onClick={openAccountModal}
+              aria-label={profile ? `Профіль ${profile.name}` : 'Увійти через Google'}
+              title={
+                profile
+                  ? `${profile.name} · Готовність ${telemetry.readinessDisplay}`
+                  : 'Увійти через Google в 1 клік'
+              }
+            >
+              {profile ? (
+                <>
+                  <span className="auth-avatar-wrap">
+                    {profile.avatarUrl ? (
+                      <img
+                        src={profile.avatarUrl}
+                        alt=""
+                        className="auth-avatar-img"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <span className="auth-avatar-init">
+                        {profile.firstName.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                    <span
+                      className={`auth-sync-dot ${
+                        syncStatus === 'syncing'
+                          ? 'is-syncing'
+                          : syncStatus === 'error'
+                          ? 'is-error'
+                          : 'is-ok'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="auth-ready-badge font-mono">{telemetry.readinessDisplay}</span>
+                </>
+              ) : (
+                <>
+                  <GoogleLogoSvg size={15} />
+                  <span className="auth-btn-text">Увійти</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={quickToggleTheme}
+              aria-label={resolvedTheme === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'}
+              title="Змінити тему"
+            >
+              {resolvedTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => settingsDlgRef.current?.showModal()}
+              aria-label="Налаштування кокпіту"
+              title="Налаштування"
+            >
+              <Settings size={17} />
+            </button>
+
+            <button
+              type="button"
+              className="icon-btn mobile-menu-btn"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Меню навігації"
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Drawer Nav */}
+        {mobileMenuOpen && (
+          <nav className="mobile-nav" aria-label="Мобільна навігація">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`mobile-nav-link ${view === item.id ? 'is-active' : ''}`}
+                  onClick={() => navigateTo(item.id)}
+                >
+                  <Icon size={17} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </header>
+
+      {/* Main Content Stage */}
+      <main className="main-stage">
+        {loading ? (
+          <div className="loading-card glass-panel" role="status">
+            <div className="spinner" />
+            <h2>Завантаження офіційної бази ГСЦ МВС...</h2>
+            <p>Індексуємо 2 332 питання, 65 тем та 1 168 дорожніх ілюстрацій</p>
+          </div>
+        ) : loadError ? (
+          <div className="empty-card glass-panel">
+            <h2>Помилка завантаження бази</h2>
+            <p>{loadError}</p>
+          </div>
+        ) : profile?.isBlocked ? (
+          <BlockedOverlay
+            profile={profile}
+            onRefreshStatus={refreshAccountProfile}
+            onSignOut={signOut}
+            authBusy={authBusy}
+          />
+        ) : view === 'admin' && profile?.isAdmin ? (
+          <AdminView allQuestions={questions} topics={topics} />
+        ) : view === 'quiz' && activeSession ? (
+          <QuizView
+            session={activeSession}
+            progress={state.progress}
+            settings={state.settings}
+            onRecordAnswer={recordAnswer}
+            onToggleBookmark={toggleBookmark}
+            onFinishSession={handleFinishSession}
+            onStartMistakeRetry={(wrongQs) =>
+              launchSession({
+                mode: 'mistakes',
+                title: `Опрацювання помилок (${wrongQs.length})`,
+                category: state.category,
+                questions: wrongQs,
+                timeLimitSec: null,
+                maxMistakes: null,
+                rebuild: () => wrongQs,
+              })
+            }
+            onRestartSession={() =>
+              launchSession({
+                ...activeSession,
+                questions: activeSession.rebuild ? activeSession.rebuild() : activeSession.questions,
+              })
+            }
+            onExit={() => navigateTo(activeSession?.returnView || 'dashboard')}
+            onPulse3D={() => setPulseKey((k) => k + 1)}
+          />
+        ) : view === 'topics' ? (
+          <TopicsView
+            topics={topics}
+            allQuestions={questions}
+            category={state.category}
+            progress={state.progress}
+            onStartTopic={startTopic}
+          />
+        ) : view === 'regulator' ? (
+          <RegulatorView allQuestions={questions} />
+        ) : view === 'cheatsheet' ? (
+          <CheatSheetView />
+        ) : view === 'search' ? (
+          <SearchView
+            allQuestions={questions}
+            category={state.category}
+            onStartCustomQuiz={(qs, title) =>
+              launchSession({
+                mode: 'search',
+                title,
+                category: state.category,
+                questions: qs,
+                timeLimitSec: null,
+                maxMistakes: null,
+                returnView: 'search',
+                rebuild: () => qs,
+              })
+            }
+          />
+        ) : view === 'analytics' ? (
+          <AnalyticsView
+            allQuestions={questions}
+            topics={topics}
+            category={state.category}
+            progress={state.progress}
+            examHistory={state.examHistory}
+            telemetry={telemetry}
+            streak={state.streak}
+            onStartTopic={startTopic}
+          />
+        ) : (
+          <DashboardView
+            category={state.category}
+            onSelectCategory={setCategory}
+            telemetry={telemetry}
+            streak={state.streak}
+            topicCount={categoryTopics.length}
+            totalBankCount={questions.length}
+            onStartOfficialExam={startOfficialExam}
+            onStartInstructorExam={startInstructorExam}
+            onStartSmartMix={startSmartMix}
+            onStartExpress20={startExpress20}
+            onStartMarathon={startMarathon}
+            onStartMistakes={startMistakes}
+            onStartBookmarks={startBookmarks}
+            onNavigate={navigateTo}
+          />
+        )}
+      </main>
+
+      {/* Native Mobile iOS Floating Bottom Tab Bar & Slide-Up Sheets */}
+      {!loading && !loadError && (
+        <MobileBottomBar
+          view={view}
+          category={state.category}
+          telemetry={telemetry}
+          profile={profile}
+          syncStatus={syncStatus}
+          moreOpen={moreSheetOpen}
+          catSheetOpen={catSheetOpen}
+          onSetMoreOpen={setMoreSheetOpen}
+          onSetCatSheetOpen={setCatSheetOpen}
+          onSelectCategory={setCategory}
+          onNavigate={navigateTo}
+          onStartOfficialExam={startOfficialExam}
+          onStartInstructorExam={startInstructorExam}
+          onStartExpress20={startExpress20}
+          onStartMistakes={startMistakes}
+          onStartBookmarks={startBookmarks}
+          onOpenAccount={openAccountModal}
+          onOpenSettings={() => settingsDlgRef.current?.showModal()}
+        />
+      )}
+
+      {/* Subtle Official Attribution Footer */}
+      {view !== 'quiz' && (
+        <footer className="site-footer">
+          <div className="footer-inner">
+            <span>
+              <strong>РУХ ПДР</strong> · База питань: офіційний документ ГСЦ МВС України (Наказ від
+              04.09.2025 / №225, 2 332 питання, 65 розділів, 1 168 ілюстрацій)
+            </span>
+            <span className="font-mono">Усі категорії: A1/A · B1/B · C1/C · D1/D · BE/CE/DE · T</span>
+          </div>
+        </footer>
+      )}
+
+      {/* Native <dialog> Google Account & Readiness Profile */}
+      <AccountModal
+        dialogRef={accountDlgRef}
+        openTick={accountModalTick}
+        profile={profile}
+        authBusy={authBusy}
+        authError={authError}
+        theme={resolvedTheme}
+        syncStatus={syncStatus}
+        lastSyncedAt={lastSyncedAt}
+        category={state.category}
+        onSelectCategory={setCategory}
+        telemetry={telemetry}
+        streak={state.streak}
+        questions={questions}
+        topics={topics}
+        progress={state.progress}
+        examHistory={state.examHistory}
+        onRenderGoogleButton={renderGoogleButton}
+        onSignInOAuth={signInWithGoogleOAuth}
+        onSignOut={signOut}
+        onOpenAdmin={() => navigateTo('admin')}
+      />
+
+      {/* Native <dialog> Cockpit Settings (Modern Web Guidance compliant) */}
+      <dialog
+        ref={settingsDlgRef}
+        className="modal-dialog settings-dialog"
+        closedby="any"
+        aria-labelledby="settings-title"
+        onClick={(e) => {
+          if (e.target === settingsDlgRef.current) settingsDlgRef.current?.close();
+        }}
+      >
+        <div className="modal-header">
+          <h1 id="settings-title" className="modal-title">
+            Налаштування кокпіту РУХ
+          </h1>
+          <form method="dialog">
+            <button type="submit" className="icon-btn" aria-label="Закрити налаштування">
+              <X size={18} />
+            </button>
+          </form>
+        </div>
+
+        <div className="settings-stack">
+          {/* Tri-state color scheme */}
+          <div className="setting-block">
+            <span className="setting-label">Тема інтерфейсу</span>
+            <div className="segmented-control">
+              {[
+                { id: 'dark', label: 'Ніч (Кокпіт)', icon: Moon },
+                { id: 'light', label: 'День', icon: Sun },
+                { id: 'system', label: 'Системна', icon: Monitor },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`seg-btn ${state.settings.theme === opt.id ? 'is-active' : ''}`}
+                    onClick={() => updateSettings({ theme: opt.id })}
+                  >
+                    <Icon size={15} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Background Type Selector */}
+          <div className="setting-block">
+            <span className="setting-label">Задній фон платформи</span>
+            <div className="segmented-control">
+              {[
+                { id: 'video', label: 'Відео (9:10)' },
+                { id: '3d', label: '3D Траса WebGL' },
+                { id: 'off', label: 'Без фону' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`seg-btn ${state.settings.bgMode === opt.id ? 'is-active' : ''}`}
+                  onClick={() => updateSettings({ bgMode: opt.id })}
+                >
+                  <Sparkles size={14} />
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Background Opacity / Mood (Applies to both Video and 3D) */}
+          {(state.settings.bgMode === 'video' || state.settings.bgMode === '3d') && (
+            <div className="setting-block">
+              <span className="setting-label">Видимість та насиченість фону</span>
+              <div className="segmented-control">
+                {[
+                  { id: 'soft', label: 'Легкий' },
+                  { id: 'balanced', label: 'Баланс' },
+                  { id: 'vivid', label: 'Виразний' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`seg-btn ${
+                      (state.settings.bgIntensity || 'balanced') === opt.id ? 'is-active' : ''
+                    }`}
+                    onClick={() => updateSettings({ bgIntensity: opt.id })}
+                  >
+                    <span>{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Toggles */}
+          <label className="setting-toggle" htmlFor="setting-sound">
+            <div>
+              <strong>Звукові підказки кокпіту</strong>
+              <span>Легкий відгук при правильній або помилковій відповіді</span>
+            </div>
+            <input
+              id="setting-sound"
+              name="sound"
+              type="checkbox"
+              checked={state.settings.sound}
+              onChange={(e) => updateSettings({ sound: e.target.checked })}
+            />
+          </label>
+
+          <label className="setting-toggle" htmlFor="setting-strict">
+            <div>
+              <strong>Суворий режим ТСЦ МВС</strong>
+              <span>Автоматично зупиняти офіційний іспит після 3-ї помилки</span>
+            </div>
+            <input
+              id="setting-strict"
+              name="strictExamStop"
+              type="checkbox"
+              checked={state.settings.strictExamStop}
+              onChange={(e) => updateSettings({ strictExamStop: e.target.checked })}
+            />
+          </label>
+
+          <label className="setting-toggle" htmlFor="setting-autoadvance">
+            <div>
+              <strong>Автоперехід у навчанні</strong>
+              <span>Миттєво переходити до наступного питання при правильній відповіді</span>
+            </div>
+            <input
+              id="setting-autoadvance"
+              name="autoAdvance"
+              type="checkbox"
+              checked={state.settings.autoAdvance}
+              onChange={(e) => updateSettings({ autoAdvance: e.target.checked })}
+            />
+          </label>
+        </div>
+
+        <form method="dialog" className="modal-actions">
+          <button type="submit" className="btn btn-primary" autoFocus>
+            Готово
+          </button>
+        </form>
+      </dialog>
+    </div>
+  );
+}

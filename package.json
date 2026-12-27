@@ -1,0 +1,26 @@
+{
+  "name": "rukh-pdr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "РУХ — Сучасна платформа підготовки до теоретичного іспиту ПДР України за офіційною базою ГСЦ МВС",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host --port 4173",
+    "extract": "node scripts/extract_pdf_bank.mjs && node scripts/match_answers.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "pdfjs-dist": "^6.5.438",
+    "sharp": "^0.35.6",
+    "vite": "^6.2.0"
+  }
+}

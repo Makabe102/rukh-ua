@@ -1,0 +1,9 @@
+node_modules
+dist
+.vercel
+.env
+.env.local
+.env.*.local
+*.log
+data_source/
+scripts/inspect_output.txt

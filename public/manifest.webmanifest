@@ -1,0 +1,19 @@
+{
+  "name": "РУХ — ПДР України 2025",
+  "short_name": "РУХ ПДР",
+  "description": "Офіційна база тестів ГСЦ МВС України (2 332 питання, 65 розділів, симулятор іспиту та тренажер регулювальника).",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "lang": "uk",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
