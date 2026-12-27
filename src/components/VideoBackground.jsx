@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState, memo, useMemo, useCallback } from 'react';
+import { Check, Settings } from 'lucide-react';
 import {
   buildYoutubeEmbedUrl,
   buildYoutubeThumbUrl,
   buildYoutubeMaxThumbUrl,
   isValidYoutubeId,
   sanitizeVideoQuality,
+  formatQualityLabel,
 } from '../utils/youtube';
 
-const DESKTOP_VIDEO_SRC = '/media/scenic-road.mp4?t=9m10s';
-const MOBILE_VIDEO_SRC = '/media/scenic-road-mobile.mp4';
+const LOCAL_1080_SRC = '/media/scenic-road.mp4?t=9m10s';
+const LOCAL_540_SRC = '/media/scenic-road-mobile.mp4';
+const LOCAL_360_SRC = '/media/scenic-road-360p.mp4';
 const POSTER_SRC = '/media/scenic-road-poster.webp';
 
 const YT_ORIGIN = 'https://www.youtube-nocookie.com';
@@ -28,11 +31,13 @@ function isMobileViewport() {
 
 /**
  * GPU-friendly adaptive background:
- * - Default: built-in road video (1080p or lightweight 540p based on selected quality / device)
+ * - Default: built-in road video with real 3-tier resolution files (1080p / 540p / 360p)
  * - Custom YouTube mode:
  *   * Strict youtube-nocookie.com zero-transform flexbox iframe (HiDPI safe)
- *   * Requests user-selected quality (2160p 4K -> 360p) via vq + setPlaybackQualityRange/setPlaybackQuality
- *   * Reports live actual quality & available levels back to Settings UI
+ *   * Retrying listening handshake reports live quality & availableQualityLevels
+ *   * Interactive Zero-Reload Quality Picker mode (`ytPickerOpen`) brings the exact same live
+ *     iframe cleanly into focus so the user can click YouTube's native ⚙ -> Quality menu
+ *     (2160p 4K / 1440p HD / 1080p HD / 720p / 480p / 360p) and lock any resolution for real!
  *   * High-res poster curtain masks startup spinner & || pause HUD until autohidden
  *   * Seamless pre-end loop via postMessage seekTo
  * - Never pauses during tests/quizzes (only when browser tab is hidden)
@@ -43,14 +48,19 @@ export const VideoBackground = memo(function VideoBackground({
   intensity = 'balanced',
   quality = 'auto',
   customYoutube = null,
+  ytPickerOpen = false,
+  onCloseYtPicker,
   onQualityReport,
 }) {
   const videoRef = useRef(null);
   const iframeRef = useRef(null);
   const ytRevealTimerRef = useRef(null);
   const ytFallbackTimerRef = useRef(null);
+  const ytHandshakeIntervalRef = useRef(null);
+  const ytConnectedRef = useRef(false);
   const ytDurationRef = useRef(0);
   const ytLoopLockRef = useRef(0);
+  const localTimeRef = useRef(0);
   const onQualityReportRef = useRef(onQualityReport);
   onQualityReportRef.current = onQualityReport;
 
@@ -59,17 +69,16 @@ export const VideoBackground = memo(function VideoBackground({
   const [readyToShow, setReadyToShow] = useState(stillOnly);
   const [ytCurtainHidden, setYtCurtainHidden] = useState(false);
   const [useFallbackThumb, setUseFallbackThumb] = useState(false);
+  const [liveYtQuality, setLiveYtQuality] = useState(null);
 
   const safeQuality = sanitizeVideoQuality(quality);
   const videoId = customYoutube?.videoId || '';
-  const startSec = Math.max(0, Math.floor(Number(customYoutube?.startSec) || 0));
+  const baseStartSec = Math.max(0, Math.floor(Number(customYoutube?.startSec) || 0));
   const hasCustomYoutube = Boolean(customYoutube && isValidYoutubeId(videoId));
 
-  // Embed URL changes only when videoId/startSec changes (quality updates live via postMessage without flicker!)
   const youtubeEmbedUrl = useMemo(
-    () => (hasCustomYoutube ? buildYoutubeEmbedUrl(videoId, startSec, safeQuality) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hasCustomYoutube, videoId, startSec]
+    () => (hasCustomYoutube ? buildYoutubeEmbedUrl(videoId, baseStartSec) : null),
+    [hasCustomYoutube, videoId, baseStartSec]
   );
 
   const youtubeCurtainSrc = useMemo(() => {
@@ -85,42 +94,54 @@ export const VideoBackground = memo(function VideoBackground({
     } catch {}
   }, []);
 
-  const applyYoutubeQuality = useCallback(
-    (q) => {
-      if (!hasCustomYoutube || stillOnly) return;
-      if (q === 'auto') {
-        sendYtCommand('setPlaybackQualityRange', ['default', 'highres']);
-        sendYtCommand('setPlaybackQuality', ['default']);
-      } else {
-        sendYtCommand('setPlaybackQualityRange', [q, q]);
-        sendYtCommand('setPlaybackQuality', [q]);
-      }
-    },
-    [hasCustomYoutube, stillOnly, sendYtCommand]
-  );
+  const pingYtListening = useCallback(() => {
+    try {
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      win.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
+    } catch {}
+  }, []);
 
-  // Immediately push new quality selection to the active YouTube player without reloading
+  // Escape key closes interactive YouTube quality picker cleanly & ensures video stays playing
+  const handleFinishPicker = useCallback(() => {
+    sendYtCommand('mute');
+    sendYtCommand('playVideo');
+    onCloseYtPicker?.();
+  }, [sendYtCommand, onCloseYtPicker]);
+
   useEffect(() => {
-    if (!hasCustomYoutube || stillOnly) return;
-    applyYoutubeQuality(safeQuality);
-  }, [hasCustomYoutube, stillOnly, safeQuality, applyYoutubeQuality]);
+    if (!ytPickerOpen) return;
+    setYtCurtainHidden(true);
+    const onKey = (e) => {
+      if (e.key === 'Escape') handleFinishPicker();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ytPickerOpen, handleFinishPicker]);
 
-  // Reset poster curtain & live quality info whenever the user switches to a different YouTube video
+  // Reset poster curtain & reconnect handshake whenever the user switches to a different YouTube video
   useEffect(() => {
     clearTimeout(ytRevealTimerRef.current);
     clearTimeout(ytFallbackTimerRef.current);
+    clearInterval(ytHandshakeIntervalRef.current);
     ytRevealTimerRef.current = null;
     ytFallbackTimerRef.current = null;
+    ytHandshakeIntervalRef.current = null;
+    ytConnectedRef.current = false;
     ytDurationRef.current = 0;
     ytLoopLockRef.current = 0;
     setYtCurtainHidden(false);
     setUseFallbackThumb(false);
+    setLiveYtQuality(null);
 
     if (!hasCustomYoutube || stillOnly) return;
 
-    onQualityReportRef.current?.({ current: null, available: null, source: 'youtube' });
+    onQualityReportRef.current?.({
+      current: null,
+      available: null,
+      source: 'youtube',
+    });
 
-    // Safety fallback: reveal video even if browser blocks postMessage events
     ytFallbackTimerRef.current = setTimeout(() => {
       ytFallbackTimerRef.current = null;
       setYtCurtainHidden(true);
@@ -129,12 +150,14 @@ export const VideoBackground = memo(function VideoBackground({
     return () => {
       clearTimeout(ytRevealTimerRef.current);
       clearTimeout(ytFallbackTimerRef.current);
+      clearInterval(ytHandshakeIntervalRef.current);
       ytRevealTimerRef.current = null;
       ytFallbackTimerRef.current = null;
+      ytHandshakeIntervalRef.current = null;
     };
   }, [hasCustomYoutube, stillOnly, youtubeEmbedUrl]);
 
-  // Listen to YouTube IFrame postMessage telemetry for quality, startup reveal, and seamless loop
+  // Listen to YouTube IFrame postMessage telemetry for live quality, startup reveal, and seamless loop
   useEffect(() => {
     if (!hasCustomYoutube || stillOnly) return;
 
@@ -148,9 +171,14 @@ export const VideoBackground = memo(function VideoBackground({
       }
       if (!msg || typeof msg !== 'object') return;
 
+      if (!ytConnectedRef.current) {
+        ytConnectedRef.current = true;
+        clearInterval(ytHandshakeIntervalRef.current);
+        ytHandshakeIntervalRef.current = null;
+      }
+
       if (msg.event === 'onReady') {
         sendYtCommand('mute');
-        applyYoutubeQuality(safeQuality);
         sendYtCommand('playVideo');
         return;
       }
@@ -165,27 +193,27 @@ export const VideoBackground = memo(function VideoBackground({
           typeof info.playbackQuality === 'string' ||
           Array.isArray(info.availableQualityLevels)
         ) {
+          const cur =
+            typeof info.playbackQuality === 'string' && info.playbackQuality !== 'unknown'
+              ? info.playbackQuality
+              : undefined;
+          if (cur) setLiveYtQuality(cur);
           onQualityReportRef.current?.({
-            current: typeof info.playbackQuality === 'string' ? info.playbackQuality : undefined,
-            available: Array.isArray(info.availableQualityLevels)
-              ? info.availableQualityLevels
-              : undefined,
+            current: cur,
+            available:
+              Array.isArray(info.availableQualityLevels) && info.availableQualityLevels.length > 0
+                ? info.availableQualityLevels
+                : undefined,
             source: 'youtube',
           });
         }
 
-        // Player entered PLAYING state: enforce requested quality and reveal once || HUD autohides
-        if (info.playerState === 1) {
-          if (safeQuality !== 'auto' && info.playbackQuality && info.playbackQuality !== safeQuality) {
-            applyYoutubeQuality(safeQuality);
-          }
-          if (!ytRevealTimerRef.current) {
-            ytRevealTimerRef.current = setTimeout(() => {
-              clearTimeout(ytFallbackTimerRef.current);
-              ytFallbackTimerRef.current = null;
-              setYtCurtainHidden(true);
-            }, 3600);
-          }
+        if (info.playerState === 1 && !ytRevealTimerRef.current) {
+          ytRevealTimerRef.current = setTimeout(() => {
+            clearTimeout(ytFallbackTimerRef.current);
+            ytFallbackTimerRef.current = null;
+            setYtCurtainHidden(true);
+          }, 3400);
         }
 
         // Seamless pre-end loop (0.9s before end prevents end-screen / replay icons)
@@ -196,12 +224,12 @@ export const VideoBackground = memo(function VideoBackground({
           Date.now() - ytLoopLockRef.current > 2500
         ) {
           ytLoopLockRef.current = Date.now();
-          sendYtCommand('seekTo', [startSec, true]);
+          sendYtCommand('seekTo', [baseStartSec, true]);
           sendYtCommand('playVideo');
         }
 
         if (info.playerState === 0) {
-          sendYtCommand('seekTo', [startSec, true]);
+          sendYtCommand('seekTo', [baseStartSec, true]);
           sendYtCommand('playVideo');
         }
       }
@@ -209,25 +237,46 @@ export const VideoBackground = memo(function VideoBackground({
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [hasCustomYoutube, stillOnly, startSec, safeQuality, sendYtCommand, applyYoutubeQuality]);
+  }, [hasCustomYoutube, stillOnly, baseStartSec, sendYtCommand]);
 
   const handleYoutubeIframeLoad = useCallback(() => {
     setReadyToShow(true);
-    try {
-      const win = iframeRef.current?.contentWindow;
-      if (win) {
-        win.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
+    pingYtListening();
+    clearInterval(ytHandshakeIntervalRef.current);
+    let attempts = 0;
+    ytHandshakeIntervalRef.current = setInterval(() => {
+      attempts += 1;
+      if (ytConnectedRef.current || attempts >= 15) {
+        clearInterval(ytHandshakeIntervalRef.current);
+        ytHandshakeIntervalRef.current = null;
+        return;
       }
-    } catch {}
-  }, []);
+      pingYtListening();
+    }, 300);
+  }, [pingYtListening]);
 
-  // Built-in local video quality selection:
-  // - 'auto': 1080p on Desktop, fast 540p (4 MB) on Mobile
-  // - 1080p/1440p/2160p: full 1080p file
-  // - 720p/480p/360p: ultra-light fast-decode 540p file
-  const useBuiltInHd =
-    safeQuality === 'auto' ? !mobile : HIGH_QUALITY_TIERS.has(safeQuality);
-  const videoSrc = useBuiltInHd ? DESKTOP_VIDEO_SRC : MOBILE_VIDEO_SRC;
+  // Built-in local video real 3-tier resolution selection:
+  // - 'auto': 1080p on Desktop, 540p (4 MB) on Mobile
+  // - 'hd1080' / 'hd1440' / 'highres': 1080p HD (scenic-road.mp4)
+  // - 'hd720' / 'large': 540p (scenic-road-mobile.mp4, 4 MB)
+  // - 'medium': 360p (scenic-road-360p.mp4, 1.5 MB)
+  const localTier =
+    safeQuality === 'auto'
+      ? mobile
+        ? 'large'
+        : 'hd1080'
+      : HIGH_QUALITY_TIERS.has(safeQuality)
+      ? 'hd1080'
+      : safeQuality === 'medium'
+      ? 'medium'
+      : 'large';
+
+  const videoSrc =
+    localTier === 'hd1080'
+      ? LOCAL_1080_SRC
+      : localTier === 'medium'
+      ? LOCAL_360_SRC
+      : LOCAL_540_SRC;
 
   useEffect(() => {
     if (stillOnly || hasCustomYoutube) {
@@ -236,8 +285,8 @@ export const VideoBackground = memo(function VideoBackground({
     }
 
     onQualityReportRef.current?.({
-      current: useBuiltInHd ? 'hd1080' : 'large',
-      available: ['hd1080', 'large'],
+      current: localTier,
+      available: ['hd1080', 'large', 'medium'],
       source: 'local',
     });
 
@@ -246,6 +295,18 @@ export const VideoBackground = memo(function VideoBackground({
 
     el.muted = true;
     el.defaultMuted = true;
+
+    const resumeSavedTime = () => {
+      if (
+        localTimeRef.current > 0.5 &&
+        Number.isFinite(el.duration) &&
+        localTimeRef.current < el.duration
+      ) {
+        try {
+          el.currentTime = localTimeRef.current;
+        } catch {}
+      }
+    };
 
     // Never pause during tests/quizzes/views — only pause when browser tab is hidden
     const syncPlayback = () => {
@@ -261,31 +322,61 @@ export const VideoBackground = memo(function VideoBackground({
       }
     };
 
-    if (el.readyState >= 2) {
-      setReadyToShow(true);
-    }
+    if (el.readyState >= 1) resumeSavedTime();
+    if (el.readyState >= 2) setReadyToShow(true);
     syncPlayback();
 
+    const onLoadedMeta = () => {
+      resumeSavedTime();
+      syncPlayback();
+    };
+    const onTimeUpdate = () => {
+      if (el.currentTime > 0) localTimeRef.current = el.currentTime;
+    };
+
+    el.addEventListener('loadedmetadata', onLoadedMeta);
+    el.addEventListener('timeupdate', onTimeUpdate);
     document.addEventListener('visibilitychange', syncPlayback);
     return () => {
+      el.removeEventListener('loadedmetadata', onLoadedMeta);
+      el.removeEventListener('timeupdate', onTimeUpdate);
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [stillOnly, hasCustomYoutube, useBuiltInHd, videoSrc]);
+  }, [stillOnly, hasCustomYoutube, localTier, videoSrc]);
+
+  const pickerActive = Boolean(ytPickerOpen && hasCustomYoutube && !stillOnly);
 
   return (
     <div
       className={[
         'video-bg-wrap',
         theme === 'light' ? 'is-light' : 'is-dark',
-        dimmed ? 'is-dimmed' : '',
+        dimmed && !pickerActive ? 'is-dimmed' : '',
         `intensity-${intensity}`,
         hasCustomYoutube ? 'is-youtube' : '',
+        pickerActive ? 'is-yt-picker-open' : '',
         readyToShow ? 'is-ready' : '',
       ]
         .filter(Boolean)
         .join(' ')}
-      aria-hidden="true"
+      aria-hidden={!pickerActive}
     >
+      {pickerActive && (
+        <div className="yt-picker-header">
+          <div className="yt-picker-guide">
+            <Settings size={16} className="text-amber" aria-hidden="true" />
+            <span>
+              Натисніть <strong>⚙ → Якість</strong> у кутку плеєра YouTube
+            </span>
+          </div>
+          {liveYtQuality && formatQualityLabel(liveYtQuality) && (
+            <span className="quality-live-pill font-mono">
+              Зараз: {formatQualityLabel(liveYtQuality)}
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="video-bg-media">
         {stillOnly ? (
           <img
@@ -305,10 +396,10 @@ export const VideoBackground = memo(function VideoBackground({
               title="Власне фонове відео YouTube"
               allow="autoplay; encrypted-media; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin"
-              tabIndex={-1}
+              tabIndex={pickerActive ? 0 : -1}
               onLoad={handleYoutubeIframeLoad}
             />
-            {youtubeCurtainSrc && (
+            {youtubeCurtainSrc && !pickerActive && (
               <img
                 src={youtubeCurtainSrc}
                 alt=""
@@ -344,7 +435,21 @@ export const VideoBackground = memo(function VideoBackground({
           />
         )}
       </div>
-      <div className="video-bg-scrim" />
+
+      {pickerActive ? (
+        <div className="yt-picker-footer">
+          <button
+            type="button"
+            className="yt-picker-done-btn"
+            onClick={handleFinishPicker}
+          >
+            <Check size={18} strokeWidth={2.5} aria-hidden="true" />
+            <span>Готово — повернути на фон</span>
+          </button>
+        </div>
+      ) : (
+        <div className="video-bg-scrim" />
+      )}
     </div>
   );
 });

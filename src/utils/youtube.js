@@ -25,6 +25,13 @@ export const VIDEO_QUALITY_OPTIONS = [
   { id: 'medium', label: '360p', badge: null },
 ];
 
+export const LOCAL_VIDEO_QUALITY_OPTIONS = [
+  { id: 'auto', label: 'Авто', badge: null },
+  { id: 'hd1080', label: '1080p', badge: 'HD' },
+  { id: 'large', label: '540p', badge: null },
+  { id: 'medium', label: '360p', badge: null },
+];
+
 const VALID_QUALITY_IDS = new Set(VIDEO_QUALITY_OPTIONS.map((q) => q.id));
 
 export function sanitizeVideoQuality(raw) {
@@ -78,27 +85,23 @@ export function formatYoutubeStart(seconds) {
   return `${m}:${String(rem).padStart(2, '0')}`;
 }
 
-export function buildYoutubeEmbedUrl(videoId, startSec = 0, quality = 'auto') {
+export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
   if (!isValidYoutubeId(videoId)) return null;
-  // Omit `playlist` so YouTube never renders Prev/Next (|< >|) HUD buttons;
-  // looping is handled seamlessly via postMessage seekTo before video end.
+  // controls=1 lets the user open YouTube's native Gear -> Quality (2160p 4K .. 360p)
+  // directly inside the live iframe without reloading; during background playback,
+  // 116% overscan + startup curtain keep all player chrome completely hidden.
   const params = new URLSearchParams({
     autoplay: '1',
     mute: '1',
-    controls: '0',
+    controls: '1',
     rel: '0',
     modestbranding: '1',
     iv_load_policy: '3',
-    disablekb: '1',
     fs: '0',
     playsinline: '1',
     enablejsapi: '1',
     widgetid: '1',
   });
-  const q = sanitizeVideoQuality(quality);
-  if (q !== 'auto') {
-    params.set('vq', q);
-  }
   if (typeof window !== 'undefined' && window.location?.origin?.startsWith('http')) {
     params.set('origin', window.location.origin);
   }

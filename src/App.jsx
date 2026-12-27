@@ -25,6 +25,7 @@ import {
   buildYoutubeThumbUrl,
   formatYoutubeStart,
   VIDEO_QUALITY_OPTIONS,
+  LOCAL_VIDEO_QUALITY_OPTIONS,
   formatQualityLabel,
 } from './utils/youtube';
 import { VideoBackground } from './components/VideoBackground';
@@ -129,7 +130,12 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState('general'); // 'general' | 'background'
   const [ytInput, setYtInput] = useState('');
   const [ytError, setYtError] = useState('');
-  const [bgQualityMeta, setBgQualityMeta] = useState({ current: null, available: null, source: 'local' });
+  const [ytQualityPickerOpen, setYtQualityPickerOpen] = useState(false);
+  const [bgQualityMeta, setBgQualityMeta] = useState({
+    current: null,
+    available: null,
+    source: 'local',
+  });
 
   const handleBgQualityReport = useCallback((patch) => {
     setBgQualityMeta((prev) => ({
@@ -137,6 +143,11 @@ export default function App() {
       current: patch.current !== undefined ? patch.current : prev.current,
       available: patch.available !== undefined ? patch.available : prev.available,
     }));
+  }, []);
+
+  const openYoutubeQualityPicker = useCallback(() => {
+    settingsDlgRef.current?.close();
+    setYtQualityPickerOpen(true);
   }, []);
 
   const headerRef = useRef(null);
@@ -444,6 +455,8 @@ export default function App() {
           intensity={state.settings.bgIntensity || 'balanced'}
           quality={state.settings.bgQuality || 'auto'}
           customYoutube={state.settings.customYoutubeBg}
+          ytPickerOpen={ytQualityPickerOpen}
+          onCloseYtPicker={() => setYtQualityPickerOpen(false)}
           onQualityReport={handleBgQualityReport}
         />
       ) : state.settings.bgMode === '3d' ? (
@@ -1022,7 +1035,7 @@ export default function App() {
                 )}
               </div>
 
-              {/* Video Stream Quality Selector (2160p 4K down to 360p) */}
+              {/* Video Stream Quality Control: Real Native YouTube Picker (Zero-Reload) OR Real Local Tiers */}
               {state.settings.bgMode === 'video' && (
                 <div className="setting-block">
                   <div className="quality-head">
@@ -1031,44 +1044,72 @@ export default function App() {
                       <span className="quality-live-pill font-mono">
                         Зараз:{' '}
                         {bgQualityMeta.source === 'local' && bgQualityMeta.current === 'large'
-                          ? '540p (Легке)'
+                          ? '540p'
                           : formatQualityLabel(bgQualityMeta.current)}
                       </span>
                     )}
                   </div>
-                  <div className="quality-grid" role="radiogroup" aria-label="Якість відео фону">
-                    {VIDEO_QUALITY_OPTIONS.map((opt) => {
-                      const active = (state.settings.bgQuality || 'auto') === opt.id;
-                      const avail = bgQualityMeta.available;
-                      const isUnavailableOnYt =
-                        bgQualityMeta.source === 'youtube' &&
-                        Array.isArray(avail) &&
-                        avail.length > 0 &&
-                        opt.id !== 'auto' &&
-                        !avail.includes(opt.id) &&
-                        !(opt.id === 'highres' && avail.includes('hd2160'));
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={active}
-                          className={`quality-btn ${active ? 'is-active' : ''} ${
-                            isUnavailableOnYt ? 'is-dimmed-opt' : ''
-                          }`}
-                          onClick={() => updateSettings({ bgQuality: opt.id })}
-                          title={
-                            isUnavailableOnYt
-                              ? `${opt.label} може бути недоступна для цього відео YouTube`
-                              : `Якість ${opt.label}${opt.badge ? ' ' + opt.badge : ''}`
-                          }
-                        >
-                          <span className="quality-val font-mono">{opt.label}</span>
-                          {opt.badge && <sup className="quality-badge font-mono">{opt.badge}</sup>}
-                        </button>
-                      );
-                    })}
-                  </div>
+
+                  {state.settings.customYoutubeBg?.videoId ? (
+                    <div className="yt-quality-box">
+                      <div className="yt-avail-row font-mono" aria-label="Доступні якості відео">
+                        {VIDEO_QUALITY_OPTIONS.filter((o) => o.id !== 'auto').map((opt) => {
+                          const curNorm =
+                            bgQualityMeta.current === 'hd2160' ? 'highres' : bgQualityMeta.current;
+                          const isCurrent = curNorm === opt.id;
+                          const avail = bgQualityMeta.available;
+                          const isAvailable =
+                            !Array.isArray(avail) ||
+                            avail.length === 0 ||
+                            avail.includes(opt.id) ||
+                            (opt.id === 'highres' && avail.includes('hd2160'));
+                          return (
+                            <span
+                              key={opt.id}
+                              className={`yt-avail-chip ${isCurrent ? 'is-current' : ''} ${
+                                !isAvailable ? 'is-missing' : ''
+                              }`}
+                            >
+                              {opt.label}
+                              {opt.badge && <sup>{opt.badge}</sup>}
+                            </span>
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="yt-quality-open-btn"
+                        onClick={openYoutubeQualityPicker}
+                      >
+                        <Settings size={16} aria-hidden="true" />
+                        <span>Обрати якість у плеєрі YouTube (4K – 360p)</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="quality-grid quality-grid-4" role="radiogroup" aria-label="Якість відео фону">
+                      {LOCAL_VIDEO_QUALITY_OPTIONS.map((opt) => {
+                        const active =
+                          (state.settings.bgQuality || 'auto') === opt.id ||
+                          (opt.id === 'hd1080' &&
+                            ['highres', 'hd1440'].includes(state.settings.bgQuality)) ||
+                          (opt.id === 'large' && state.settings.bgQuality === 'hd720');
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={`quality-btn ${active ? 'is-active' : ''}`}
+                            onClick={() => updateSettings({ bgQuality: opt.id })}
+                          >
+                            <span className="quality-val font-mono">{opt.label}</span>
+                            {opt.badge && <sup className="quality-badge font-mono">{opt.badge}</sup>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
