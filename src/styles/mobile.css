@@ -585,7 +585,7 @@
     color: var(--ink-primary);
   }
 
-  /* Variant #2: Emerald Drive / Зелений світлофор (Mobile-only, Force-Dark proof!) */
+  /* Variant #3: Matte Forest Pine (Mobile-only, calm on eyes & Force-Dark proof!) */
   .m-cta-primary {
     display: flex;
     align-items: center;
@@ -595,15 +595,15 @@
     min-block-size: 54px;
     padding: 0.78rem 1.05rem;
     border-radius: 17px;
-    border: 1px solid rgba(110, 231, 183, 0.45);
-    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-    color: #ffffff;
+    border: 1px solid rgba(167, 243, 208, 0.24);
+    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
+    color: #f8fafc;
     font-size: 0.95rem;
     font-weight: 800;
     letter-spacing: -0.01em;
     box-shadow:
-      0 14px 28px -8px rgba(16, 185, 129, 0.62),
-      inset 0 1px 0 rgba(255, 255, 255, 0.30);
+      0 10px 22px -8px rgba(22, 68, 53, 0.58),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
     forced-color-adjust: none;
     transition: transform 0.14s var(--ease-out), filter 0.16s;
   }
@@ -615,31 +615,31 @@
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
-    color: #ffffff;
+    color: #f8fafc;
   }
   .m-cta-badge {
     padding: 0.24rem 0.62rem;
     border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 800;
-    background: rgba(255, 255, 255, 0.20);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+    color: #f0fdf4;
   }
 
   :root[data-theme="light"] .m-cta-primary {
-    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-    border-color: rgba(5, 150, 105, 0.55);
-    color: #ffffff;
+    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
+    border-color: rgba(22, 68, 53, 0.48);
+    color: #f8fafc;
     box-shadow:
-      0 12px 26px -8px rgba(5, 150, 105, 0.48),
-      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      0 10px 22px -8px rgba(22, 68, 53, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
   :root[data-theme="light"] .m-cta-left {
-    color: #ffffff;
+    color: #f8fafc;
   }
   :root[data-theme="light"] .m-cta-badge {
-    background: rgba(255, 255, 255, 0.22);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.16);
+    color: #f0fdf4;
   }
 
   /* Secondary 2-Column Tactile Duo */
@@ -1428,15 +1428,15 @@
     font-size: 0.88rem;
   }
   .quiz-footer .btn-primary {
-    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-    color: #ffffff;
-    border: 1px solid rgba(110, 231, 183, 0.42);
+    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
+    color: #f8fafc;
+    border: 1px solid rgba(167, 243, 208, 0.24);
     forced-color-adjust: none;
   }
   :root[data-theme="light"] .quiz-footer .btn-primary {
-    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-    color: #ffffff;
-    border-color: rgba(5, 150, 105, 0.55);
+    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
+    color: #f8fafc;
+    border-color: rgba(22, 68, 53, 0.48);
   }
 
   /* ========================================================================
