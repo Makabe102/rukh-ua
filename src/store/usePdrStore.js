@@ -16,6 +16,8 @@ const DEFAULT_STATE = {
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
     bgQuality: 'auto', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
     quizPanelOpacity: 75, // 15..100 (% opacity of quiz panels)
+    bgVideoSound: false, // OFF by default on initial load
+    bgVideoVolume: 50, // 5..100 (% volume when sound enabled)
     customYoutubeBg: null, // { videoId, startSec, url } | null
     settingsUpdatedAt: 0,
     scene3d: 'active', // 'active' | 'calm' | 'off'
@@ -123,6 +125,12 @@ function sanitizeQuizOpacity(val) {
   return Math.max(15, Math.min(100, Math.round(n)));
 }
 
+function sanitizeVideoVolume(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 50;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
 function loadInitial() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -140,6 +148,9 @@ function loadInitial() {
         ...sanitizePlainObject(parsed.settings),
         bgQuality: sanitizeVideoQuality(parsed.settings?.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(parsed.settings?.quizPanelOpacity),
+        // Always start muted at the beginning of a visit (user opts in per session)
+        bgVideoSound: false,
+        bgVideoVolume: sanitizeVideoVolume(parsed.settings?.bgVideoVolume),
         customYoutubeBg: sanitizeCustomYoutubeBg(parsed.settings?.customYoutubeBg),
         settingsUpdatedAt: Math.max(0, Number(parsed.settings?.settingsUpdatedAt) || 0),
       },
@@ -222,6 +233,8 @@ function mergeLocalAndCloudState(localState, cloudRow) {
     (cloudHasCfg && cloudRow.updated_at ? Date.parse(cloudRow.updated_at) || 1 : 0);
   const localTs = Math.max(0, Number(localCfg.settingsUpdatedAt) || 0);
 
+  // Keep per-device live sound toggle strictly local to the active session
+  const localAudioOn = Boolean(localCfg.bgVideoSound);
   const cloudWinsSettings = cloudHasCfg && cloudTs >= localTs;
   const mergedSettings = cloudWinsSettings
     ? {
@@ -230,6 +243,8 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...cloudCfg,
         bgQuality: sanitizeVideoQuality(cloudCfg.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(cloudCfg.quizPanelOpacity),
+        bgVideoSound: localAudioOn,
+        bgVideoVolume: sanitizeVideoVolume(cloudCfg.bgVideoVolume),
         customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
         settingsUpdatedAt: cloudTs,
       }
@@ -239,6 +254,8 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...localCfg,
         bgQuality: sanitizeVideoQuality(localCfg.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(localCfg.quizPanelOpacity),
+        bgVideoSound: localAudioOn,
+        bgVideoVolume: sanitizeVideoVolume(localCfg.bgVideoVolume),
         customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
         settingsUpdatedAt: localTs,
       };
@@ -503,12 +520,13 @@ export function usePdrStore(user = null, isBlocked = false) {
   }, []);
 
   const updateSettings = useCallback((patch) => {
+    const hasSyncedChange = Object.keys(patch || {}).some((k) => k !== 'bgVideoSound');
     setState((s) => ({
       ...s,
       settings: {
         ...s.settings,
         ...patch,
-        settingsUpdatedAt: Date.now(),
+        ...(hasSyncedChange ? { settingsUpdatedAt: Date.now() } : {}),
       },
     }));
   }, []);

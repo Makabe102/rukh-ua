@@ -19,6 +19,9 @@ import {
   RotateCcw,
   AlertCircle,
   CheckCircle2,
+  Volume1,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   parseYoutubeUrl,
@@ -467,6 +470,8 @@ export default function App() {
           dimmed={view === 'quiz'}
           intensity={state.settings.bgIntensity || 'balanced'}
           quality={state.settings.bgQuality || 'auto'}
+          soundEnabled={Boolean(state.settings.bgVideoSound)}
+          volume={state.settings.bgVideoVolume ?? 50}
           customYoutube={state.settings.customYoutubeBg}
           ytPickerOpen={ytQualityPickerOpen}
           onCloseYtPicker={() => setYtQualityPickerOpen(false)}
@@ -581,6 +586,39 @@ export default function App() {
                 </>
               )}
             </button>
+
+            {state.settings.bgMode === 'video' && state.settings.customYoutubeBg?.videoId && (
+              <button
+                type="button"
+                className={`icon-btn ${state.settings.bgVideoSound ? 'is-sound-on' : ''}`}
+                onClick={() => {
+                  const next = !state.settings.bgVideoSound;
+                  const curVol = state.settings.bgVideoVolume ?? 50;
+                  updateSettings({
+                    bgVideoSound: next,
+                    ...(next && curVol <= 0 ? { bgVideoVolume: 50 } : {}),
+                  });
+                }}
+                aria-label={
+                  state.settings.bgVideoSound
+                    ? 'Вимкнути звук фонового відео'
+                    : 'Увімкнути звук фонового відео'
+                }
+                title={
+                  state.settings.bgVideoSound
+                    ? `Звук фону: увімкнено (${state.settings.bgVideoVolume ?? 50}%)`
+                    : 'Звук фону: вимкнено'
+                }
+              >
+                {!state.settings.bgVideoSound ? (
+                  <VolumeX size={17} />
+                ) : (state.settings.bgVideoVolume ?? 50) < 50 ? (
+                  <Volume1 size={17} />
+                ) : (
+                  <Volume2 size={17} />
+                )}
+              </button>
+            )}
 
             <button
               type="button"
@@ -1126,6 +1164,102 @@ export default function App() {
                   )}
                 </div>
               )}
+
+              {/* Background Video Sound Toggle (OFF by default) + Always-Visible Volume Slider */}
+              {state.settings.bgMode === 'video' && (() => {
+                const soundOn = Boolean(state.settings.bgVideoSound);
+                const savedVol = state.settings.bgVideoVolume ?? 50;
+                const displayVol = soundOn ? savedVol : 0;
+                return (
+                  <div className="yt-sound-box">
+                    <label className="setting-toggle yt-sound-toggle" htmlFor="setting-bg-sound">
+                      <div>
+                        <strong>Звук фонового відео</strong>
+                        <span>
+                          {state.settings.customYoutubeBg?.videoId
+                            ? 'На початку завжди вимкнено — вмикайте і регулюйте гучність нижче'
+                            : 'Працює для ваших відео з YouTube (стандартна дорога без звуку)'}
+                        </span>
+                      </div>
+                      <input
+                        id="setting-bg-sound"
+                        name="bgVideoSound"
+                        type="checkbox"
+                        checked={soundOn}
+                        onChange={(e) => {
+                          const next = e.target.checked;
+                          updateSettings({
+                            bgVideoSound: next,
+                            ...(next && savedVol <= 0 ? { bgVideoVolume: 50 } : {}),
+                          });
+                        }}
+                      />
+                    </label>
+
+                    <div className={`yt-volume-row ${!soundOn ? 'is-muted' : ''}`}>
+                      <div className="quality-head">
+                        <span className="setting-label yt-vol-lbl">
+                          {!soundOn ? (
+                            <VolumeX size={14} aria-hidden="true" />
+                          ) : displayVol < 50 ? (
+                            <Volume1 size={14} aria-hidden="true" />
+                          ) : (
+                            <Volume2 size={14} aria-hidden="true" />
+                          )}
+                          <span>Гучність фонового відео</span>
+                        </span>
+                        <span className="opacity-val-pill font-mono">
+                          {soundOn ? `${displayVol}%` : 'Вимк.'}
+                        </span>
+                      </div>
+                      <input
+                        id="setting-bg-volume"
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={displayVol}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          if (val <= 0) {
+                            updateSettings({ bgVideoSound: false });
+                          } else {
+                            updateSettings({ bgVideoSound: true, bgVideoVolume: val });
+                          }
+                        }}
+                        className="opacity-slider"
+                        aria-label="Гучність фонового відео у відсотках"
+                      />
+                      <div className="opacity-presets yt-vol-presets">
+                        {[
+                          { label: 'Вимк.', val: 0 },
+                          { label: 'Тихо 15%', val: 15 },
+                          { label: '50%', val: 50 },
+                          { label: '85%', val: 85 },
+                        ].map((p) => {
+                          const isActive = p.val === 0 ? !soundOn : soundOn && displayVol === p.val;
+                          return (
+                            <button
+                              key={p.val}
+                              type="button"
+                              className={`opacity-preset-btn ${isActive ? 'is-active' : ''}`}
+                              onClick={() => {
+                                if (p.val === 0) {
+                                  updateSettings({ bgVideoSound: false });
+                                } else {
+                                  updateSettings({ bgVideoSound: true, bgVideoVolume: p.val });
+                                }
+                              }}
+                            >
+                              {p.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Quiz Panel Transparency Slider (Live across Desktop & Mobile) */}
               <div className="setting-block">

@@ -47,6 +47,8 @@ export const VideoBackground = memo(function VideoBackground({
   dimmed = false,
   intensity = 'balanced',
   quality = 'auto',
+  soundEnabled = false,
+  volume = 50,
   customYoutube = null,
   ytPickerOpen = false,
   onCloseYtPicker,
@@ -72,6 +74,12 @@ export const VideoBackground = memo(function VideoBackground({
   const [liveYtQuality, setLiveYtQuality] = useState(null);
 
   const safeQuality = sanitizeVideoQuality(quality);
+  const rawVol = Number(volume);
+  const safeVolume = Number.isFinite(rawVol) ? Math.max(0, Math.min(100, Math.round(rawVol))) : 50;
+  const soundEnabledRef = useRef(Boolean(soundEnabled));
+  const safeVolumeRef = useRef(safeVolume);
+  soundEnabledRef.current = Boolean(soundEnabled);
+  safeVolumeRef.current = safeVolume;
   const videoId = customYoutube?.videoId || '';
   const baseStartSec = Math.max(0, Math.floor(Number(customYoutube?.startSec) || 0));
   const hasCustomYoutube = Boolean(customYoutube && isValidYoutubeId(videoId));
@@ -102,12 +110,37 @@ export const VideoBackground = memo(function VideoBackground({
     } catch {}
   }, []);
 
-  // Escape key closes interactive YouTube quality picker cleanly & ensures video stays playing
+  const syncYoutubeAudio = useCallback(() => {
+    if (!hasCustomYoutube || stillOnly) return;
+    if (soundEnabledRef.current && safeVolumeRef.current > 0 && !document.hidden) {
+      sendYtCommand('setVolume', [safeVolumeRef.current]);
+      sendYtCommand('unMute');
+      sendYtCommand('playVideo');
+    } else {
+      sendYtCommand('mute');
+    }
+  }, [hasCustomYoutube, stillOnly, sendYtCommand]);
+
+  // Apply sound toggle & volume immediately to live YouTube player (also mute when tab is hidden)
+  useEffect(() => {
+    if (!hasCustomYoutube || stillOnly) return;
+    syncYoutubeAudio();
+
+    const onVisibility = () => {
+      syncYoutubeAudio();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [hasCustomYoutube, stillOnly, soundEnabled, safeVolume, syncYoutubeAudio]);
+
+  // Escape key closes interactive YouTube quality picker cleanly & preserves user's sound preference
   const handleFinishPicker = useCallback(() => {
-    sendYtCommand('mute');
+    syncYoutubeAudio();
     sendYtCommand('playVideo');
     onCloseYtPicker?.();
-  }, [sendYtCommand, onCloseYtPicker]);
+  }, [syncYoutubeAudio, sendYtCommand, onCloseYtPicker]);
 
   useEffect(() => {
     if (!ytPickerOpen) return;
@@ -178,7 +211,12 @@ export const VideoBackground = memo(function VideoBackground({
       }
 
       if (msg.event === 'onReady') {
-        sendYtCommand('mute');
+        if (soundEnabledRef.current && safeVolumeRef.current > 0 && !document.hidden) {
+          sendYtCommand('setVolume', [safeVolumeRef.current]);
+          sendYtCommand('unMute');
+        } else {
+          sendYtCommand('mute');
+        }
         sendYtCommand('playVideo');
         return;
       }

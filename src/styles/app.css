@@ -630,6 +630,11 @@ h2[tabindex="-1"]:focus {
   background: var(--signal-amber-soft);
   border-color: color-mix(in oklab, var(--signal-amber) 45%, transparent);
 }
+.icon-btn.is-sound-on {
+  color: var(--signal-emerald);
+  background: var(--signal-emerald-soft);
+  border-color: color-mix(in oklab, var(--signal-emerald) 45%, transparent);
+}
 
 .mobile-menu-btn {
   display: none;
@@ -1600,6 +1605,33 @@ h2[tabindex="-1"]:focus {
   block-size: 30px;
 }
 
+.yt-sound-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.yt-sound-toggle {
+  margin: 0;
+}
+.yt-volume-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  transition: opacity 0.18s ease, border-color 0.18s ease;
+}
+.yt-volume-row.is-muted {
+  opacity: 0.76;
+}
+.yt-vol-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+}
+
 .opacity-val-pill {
   padding: 0.14rem 0.52rem;
   border-radius: 999px;
@@ -1627,6 +1659,9 @@ h2[tabindex="-1"]:focus {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
+}
+.opacity-presets.yt-vol-presets {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .opacity-preset-btn {
   padding: 0.34rem 0.55rem;
