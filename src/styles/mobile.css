@@ -157,15 +157,9 @@
     border-color: rgba(15, 23, 42, 0.14);
     color: #0f172a;
   }
-  .icon-btn.is-sound-on {
-    background: rgba(16, 185, 129, 0.24);
-    border-color: rgba(52, 211, 153, 0.52);
-    color: #34d399;
-  }
-  :root[data-theme="light"] .icon-btn.is-sound-on {
-    background: rgba(5, 150, 105, 0.14);
-    border-color: rgba(5, 150, 105, 0.42);
-    color: #047857;
+  /* Mobile keeps audio toggle & volume strictly inside Settings -> Задній фон */
+  .header-sound-btn {
+    display: none !important;
   }
 
   /* Clean Circular Avatar Button (hide duplicate "0.1%" badge already shown in Hero Ring!) */

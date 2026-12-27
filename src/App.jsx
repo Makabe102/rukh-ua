@@ -590,7 +590,7 @@ export default function App() {
             {state.settings.bgMode === 'video' && state.settings.customYoutubeBg?.videoId && (
               <button
                 type="button"
-                className={`icon-btn ${state.settings.bgVideoSound ? 'is-sound-on' : ''}`}
+                className={`icon-btn header-sound-btn ${state.settings.bgVideoSound ? 'is-sound-on' : ''}`}
                 onClick={() => {
                   const next = !state.settings.bgVideoSound;
                   const curVol = state.settings.bgVideoVolume ?? 50;
