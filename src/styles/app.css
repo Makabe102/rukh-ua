@@ -134,7 +134,7 @@ h2[tabindex="-1"]:focus {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: var(--bg-canvas) url('/media/scenic-road-poster.webp') center / cover no-repeat;
+  background: var(--bg-canvas);
   transform: translateZ(0);
   contain: strict;
 }
@@ -142,21 +142,21 @@ h2[tabindex="-1"]:focus {
 .video-bg-media {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 0.6s var(--ease-out);
+  opacity: 0.78;
+  transition: opacity 0.45s var(--ease-out);
   will-change: opacity;
 }
 
-/* Pure GPU-composited opacity (zero per-frame CSS filter blur/brightness shader passes!) */
-.video-bg-wrap.is-dark.is-ready .video-bg-media { opacity: 0.78; }
-.video-bg-wrap.is-dark.intensity-soft.is-ready .video-bg-media { opacity: 0.44; }
-.video-bg-wrap.is-dark.intensity-vivid.is-ready .video-bg-media { opacity: 0.92; }
-.video-bg-wrap.is-dark.is-dimmed.is-ready .video-bg-media { opacity: 0.34; }
+/* Pure GPU-composited opacity over solid canvas (zero poster ghosting, zero filter lag!) */
+.video-bg-wrap.is-dark .video-bg-media { opacity: 0.78; }
+.video-bg-wrap.is-dark.intensity-soft .video-bg-media { opacity: 0.44; }
+.video-bg-wrap.is-dark.intensity-vivid .video-bg-media { opacity: 0.92; }
+.video-bg-wrap.is-dark.is-dimmed .video-bg-media { opacity: 0.34; }
 
-.video-bg-wrap.is-light.is-ready .video-bg-media { opacity: 0.96; }
-.video-bg-wrap.is-light.intensity-soft.is-ready .video-bg-media { opacity: 0.68; }
-.video-bg-wrap.is-light.intensity-vivid.is-ready .video-bg-media { opacity: 1; }
-.video-bg-wrap.is-light.is-dimmed.is-ready .video-bg-media { opacity: 0.46; }
+.video-bg-wrap.is-light .video-bg-media { opacity: 0.96; }
+.video-bg-wrap.is-light.intensity-soft .video-bg-media { opacity: 0.68; }
+.video-bg-wrap.is-light.intensity-vivid .video-bg-media { opacity: 1; }
+.video-bg-wrap.is-light.is-dimmed .video-bg-media { opacity: 0.46; }
 
 .video-bg-video {
   position: absolute;
