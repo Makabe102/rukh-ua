@@ -4,6 +4,7 @@ import {
   buildYoutubeThumbUrl,
   buildYoutubeMaxThumbUrl,
   isValidYoutubeId,
+  sanitizeVideoQuality,
 } from '../utils/youtube';
 
 const DESKTOP_VIDEO_SRC = '/media/scenic-road.mp4?t=9m10s';
@@ -11,6 +12,7 @@ const MOBILE_VIDEO_SRC = '/media/scenic-road-mobile.mp4';
 const POSTER_SRC = '/media/scenic-road-poster.webp';
 
 const YT_ORIGIN = 'https://www.youtube-nocookie.com';
+const HIGH_QUALITY_TIERS = new Set(['highres', 'hd1440', 'hd1080']);
 
 function shouldUseStillBackdrop() {
   if (typeof window === 'undefined') return false;
@@ -26,19 +28,22 @@ function isMobileViewport() {
 
 /**
  * GPU-friendly adaptive background:
- * - Default: built-in road video (4 MB fast-decode on mobile, 1080p on desktop)
+ * - Default: built-in road video (1080p or lightweight 540p based on selected quality / device)
  * - Custom YouTube mode:
  *   * Strict youtube-nocookie.com zero-transform flexbox iframe (HiDPI safe)
- *   * High-res poster curtain masks YouTube's startup spinner & || pause HUD
- *     until playerState===1 + HUD autohide completes, then crossfades smoothly
- *   * Seamless pre-end loop via postMessage seekTo (never flashes "More videos" or |< >|)
+ *   * Requests user-selected quality (2160p 4K -> 360p) via vq + setPlaybackQualityRange/setPlaybackQuality
+ *   * Reports live actual quality & available levels back to Settings UI
+ *   * High-res poster curtain masks startup spinner & || pause HUD until autohidden
+ *   * Seamless pre-end loop via postMessage seekTo
  * - Never pauses during tests/quizzes (only when browser tab is hidden)
  */
 export const VideoBackground = memo(function VideoBackground({
   theme = 'dark',
   dimmed = false,
   intensity = 'balanced',
+  quality = 'auto',
   customYoutube = null,
+  onQualityReport,
 }) {
   const videoRef = useRef(null);
   const iframeRef = useRef(null);
@@ -46,6 +51,8 @@ export const VideoBackground = memo(function VideoBackground({
   const ytFallbackTimerRef = useRef(null);
   const ytDurationRef = useRef(0);
   const ytLoopLockRef = useRef(0);
+  const onQualityReportRef = useRef(onQualityReport);
+  onQualityReportRef.current = onQualityReport;
 
   const [stillOnly] = useState(shouldUseStillBackdrop);
   const [mobile] = useState(isMobileViewport);
@@ -53,14 +60,18 @@ export const VideoBackground = memo(function VideoBackground({
   const [ytCurtainHidden, setYtCurtainHidden] = useState(false);
   const [useFallbackThumb, setUseFallbackThumb] = useState(false);
 
+  const safeQuality = sanitizeVideoQuality(quality);
   const videoId = customYoutube?.videoId || '';
   const startSec = Math.max(0, Math.floor(Number(customYoutube?.startSec) || 0));
   const hasCustomYoutube = Boolean(customYoutube && isValidYoutubeId(videoId));
 
+  // Embed URL changes only when videoId/startSec changes (quality updates live via postMessage without flicker!)
   const youtubeEmbedUrl = useMemo(
-    () => (hasCustomYoutube ? buildYoutubeEmbedUrl(videoId, startSec) : null),
+    () => (hasCustomYoutube ? buildYoutubeEmbedUrl(videoId, startSec, safeQuality) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [hasCustomYoutube, videoId, startSec]
   );
+
   const youtubeCurtainSrc = useMemo(() => {
     if (!hasCustomYoutube) return null;
     return useFallbackThumb ? buildYoutubeThumbUrl(videoId) : buildYoutubeMaxThumbUrl(videoId);
@@ -74,7 +85,27 @@ export const VideoBackground = memo(function VideoBackground({
     } catch {}
   }, []);
 
-  // Reset poster curtain cleanly whenever the user switches to a different YouTube video
+  const applyYoutubeQuality = useCallback(
+    (q) => {
+      if (!hasCustomYoutube || stillOnly) return;
+      if (q === 'auto') {
+        sendYtCommand('setPlaybackQualityRange', ['default', 'highres']);
+        sendYtCommand('setPlaybackQuality', ['default']);
+      } else {
+        sendYtCommand('setPlaybackQualityRange', [q, q]);
+        sendYtCommand('setPlaybackQuality', [q]);
+      }
+    },
+    [hasCustomYoutube, stillOnly, sendYtCommand]
+  );
+
+  // Immediately push new quality selection to the active YouTube player without reloading
+  useEffect(() => {
+    if (!hasCustomYoutube || stillOnly) return;
+    applyYoutubeQuality(safeQuality);
+  }, [hasCustomYoutube, stillOnly, safeQuality, applyYoutubeQuality]);
+
+  // Reset poster curtain & live quality info whenever the user switches to a different YouTube video
   useEffect(() => {
     clearTimeout(ytRevealTimerRef.current);
     clearTimeout(ytFallbackTimerRef.current);
@@ -86,6 +117,8 @@ export const VideoBackground = memo(function VideoBackground({
     setUseFallbackThumb(false);
 
     if (!hasCustomYoutube || stillOnly) return;
+
+    onQualityReportRef.current?.({ current: null, available: null, source: 'youtube' });
 
     // Safety fallback: reveal video even if browser blocks postMessage events
     ytFallbackTimerRef.current = setTimeout(() => {
@@ -101,9 +134,7 @@ export const VideoBackground = memo(function VideoBackground({
     };
   }, [hasCustomYoutube, stillOnly, youtubeEmbedUrl]);
 
-  // Listen to YouTube IFrame postMessage telemetry to:
-  // 1) Reveal video ONLY after playback is running AND YouTube's startup || HUD has autohidden
-  // 2) Loop seamlessly right before video end so YouTube never shows end-screen / replay HUD
+  // Listen to YouTube IFrame postMessage telemetry for quality, startup reveal, and seamless loop
   useEffect(() => {
     if (!hasCustomYoutube || stillOnly) return;
 
@@ -119,6 +150,7 @@ export const VideoBackground = memo(function VideoBackground({
 
       if (msg.event === 'onReady') {
         sendYtCommand('mute');
+        applyYoutubeQuality(safeQuality);
         sendYtCommand('playVideo');
         return;
       }
@@ -129,13 +161,31 @@ export const VideoBackground = memo(function VideoBackground({
           ytDurationRef.current = info.duration;
         }
 
-        // Player entered PLAYING state: wait for YouTube's internal || HUD fade-out, then reveal!
-        if (info.playerState === 1 && !ytRevealTimerRef.current) {
-          ytRevealTimerRef.current = setTimeout(() => {
-            clearTimeout(ytFallbackTimerRef.current);
-            ytFallbackTimerRef.current = null;
-            setYtCurtainHidden(true);
-          }, 3600);
+        if (
+          typeof info.playbackQuality === 'string' ||
+          Array.isArray(info.availableQualityLevels)
+        ) {
+          onQualityReportRef.current?.({
+            current: typeof info.playbackQuality === 'string' ? info.playbackQuality : undefined,
+            available: Array.isArray(info.availableQualityLevels)
+              ? info.availableQualityLevels
+              : undefined,
+            source: 'youtube',
+          });
+        }
+
+        // Player entered PLAYING state: enforce requested quality and reveal once || HUD autohides
+        if (info.playerState === 1) {
+          if (safeQuality !== 'auto' && info.playbackQuality && info.playbackQuality !== safeQuality) {
+            applyYoutubeQuality(safeQuality);
+          }
+          if (!ytRevealTimerRef.current) {
+            ytRevealTimerRef.current = setTimeout(() => {
+              clearTimeout(ytFallbackTimerRef.current);
+              ytFallbackTimerRef.current = null;
+              setYtCurtainHidden(true);
+            }, 3600);
+          }
         }
 
         // Seamless pre-end loop (0.9s before end prevents end-screen / replay icons)
@@ -150,7 +200,6 @@ export const VideoBackground = memo(function VideoBackground({
           sendYtCommand('playVideo');
         }
 
-        // Backup loop if video still reached ENDED state (0)
         if (info.playerState === 0) {
           sendYtCommand('seekTo', [startSec, true]);
           sendYtCommand('playVideo');
@@ -160,26 +209,38 @@ export const VideoBackground = memo(function VideoBackground({
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [hasCustomYoutube, stillOnly, startSec, sendYtCommand]);
+  }, [hasCustomYoutube, stillOnly, startSec, safeQuality, sendYtCommand, applyYoutubeQuality]);
 
   const handleYoutubeIframeLoad = useCallback(() => {
     setReadyToShow(true);
     try {
       const win = iframeRef.current?.contentWindow;
       if (win) {
-        // Subscribe to YouTube infoDelivery / onReady events without triggering extra play HUD
         win.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), YT_ORIGIN);
       }
     } catch {}
   }, []);
 
-  const videoSrc = mobile ? MOBILE_VIDEO_SRC : DESKTOP_VIDEO_SRC;
+  // Built-in local video quality selection:
+  // - 'auto': 1080p on Desktop, fast 540p (4 MB) on Mobile
+  // - 1080p/1440p/2160p: full 1080p file
+  // - 720p/480p/360p: ultra-light fast-decode 540p file
+  const useBuiltInHd =
+    safeQuality === 'auto' ? !mobile : HIGH_QUALITY_TIERS.has(safeQuality);
+  const videoSrc = useBuiltInHd ? DESKTOP_VIDEO_SRC : MOBILE_VIDEO_SRC;
 
   useEffect(() => {
     if (stillOnly || hasCustomYoutube) {
       setReadyToShow(true);
       return;
     }
+
+    onQualityReportRef.current?.({
+      current: useBuiltInHd ? 'hd1080' : 'large',
+      available: ['hd1080', 'large'],
+      source: 'local',
+    });
+
     const el = videoRef.current;
     if (!el) return;
 
@@ -209,7 +270,7 @@ export const VideoBackground = memo(function VideoBackground({
     return () => {
       document.removeEventListener('visibilitychange', syncPlayback);
     };
-  }, [stillOnly, hasCustomYoutube]);
+  }, [stillOnly, hasCustomYoutube, useBuiltInHd, videoSrc]);
 
   return (
     <div
@@ -257,7 +318,6 @@ export const VideoBackground = memo(function VideoBackground({
                   if (!useFallbackThumb) setUseFallbackThumb(true);
                 }}
                 onLoad={(e) => {
-                  // YouTube returns a 120x90 grey placeholder when maxresdefault doesn't exist
                   if (!useFallbackThumb && e.currentTarget.naturalWidth <= 120) {
                     setUseFallbackThumb(true);
                   }

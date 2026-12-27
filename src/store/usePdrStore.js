@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { sanitizeCustomYoutubeBg } from '../utils/youtube';
+import { sanitizeCustomYoutubeBg, sanitizeVideoQuality } from '../utils/youtube';
 
 const STORAGE_KEY = 'rukh_pdr_state_v1';
 
@@ -14,6 +14,7 @@ const DEFAULT_STATE = {
     theme: 'dark', // 'dark' | 'light' | 'system'
     bgMode: 'video', // 'video' | '3d' | 'off'
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
+    bgQuality: 'auto', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
     customYoutubeBg: null, // { videoId, startSec, url } | null
     settingsUpdatedAt: 0,
     scene3d: 'active', // 'active' | 'calm' | 'off'
@@ -130,6 +131,7 @@ function loadInitial() {
       settings: {
         ...DEFAULT_STATE.settings,
         ...sanitizePlainObject(parsed.settings),
+        bgQuality: sanitizeVideoQuality(parsed.settings?.bgQuality),
         customYoutubeBg: sanitizeCustomYoutubeBg(parsed.settings?.customYoutubeBg),
         settingsUpdatedAt: Math.max(0, Number(parsed.settings?.settingsUpdatedAt) || 0),
       },
@@ -218,6 +220,7 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...DEFAULT_STATE.settings,
         ...localCfg,
         ...cloudCfg,
+        bgQuality: sanitizeVideoQuality(cloudCfg.bgQuality),
         customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
         settingsUpdatedAt: cloudTs,
       }
@@ -225,6 +228,7 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...DEFAULT_STATE.settings,
         ...cloudCfg,
         ...localCfg,
+        bgQuality: sanitizeVideoQuality(localCfg.bgQuality),
         customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
         settingsUpdatedAt: localTs,
       };

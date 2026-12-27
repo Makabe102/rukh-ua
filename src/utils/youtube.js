@@ -15,6 +15,32 @@ const ALLOWED_YOUTUBE_HOSTS = new Set([
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
+export const VIDEO_QUALITY_OPTIONS = [
+  { id: 'auto', label: 'Авто', badge: null },
+  { id: 'highres', label: '2160p', badge: '4K' },
+  { id: 'hd1440', label: '1440p', badge: 'HD' },
+  { id: 'hd1080', label: '1080p', badge: 'HD' },
+  { id: 'hd720', label: '720p', badge: null },
+  { id: 'large', label: '480p', badge: null },
+  { id: 'medium', label: '360p', badge: null },
+];
+
+const VALID_QUALITY_IDS = new Set(VIDEO_QUALITY_OPTIONS.map((q) => q.id));
+
+export function sanitizeVideoQuality(raw) {
+  if (raw === 'hd2160') return 'highres';
+  return typeof raw === 'string' && VALID_QUALITY_IDS.has(raw) ? raw : 'auto';
+}
+
+export function formatQualityLabel(code) {
+  const normalized = code === 'hd2160' ? 'highres' : code;
+  const found = VIDEO_QUALITY_OPTIONS.find((q) => q.id === normalized);
+  if (found) return found.badge ? `${found.label} ${found.badge}` : found.label;
+  if (code === 'small') return '240p';
+  if (code === 'tiny') return '144p';
+  return null;
+}
+
 export function isValidYoutubeId(id) {
   return typeof id === 'string' && YOUTUBE_ID_RE.test(id);
 }
@@ -52,7 +78,7 @@ export function formatYoutubeStart(seconds) {
   return `${m}:${String(rem).padStart(2, '0')}`;
 }
 
-export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
+export function buildYoutubeEmbedUrl(videoId, startSec = 0, quality = 'auto') {
   if (!isValidYoutubeId(videoId)) return null;
   // Omit `playlist` so YouTube never renders Prev/Next (|< >|) HUD buttons;
   // looping is handled seamlessly via postMessage seekTo before video end.
@@ -69,6 +95,10 @@ export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
     enablejsapi: '1',
     widgetid: '1',
   });
+  const q = sanitizeVideoQuality(quality);
+  if (q !== 'auto') {
+    params.set('vq', q);
+  }
   if (typeof window !== 'undefined' && window.location?.origin?.startsWith('http')) {
     params.set('origin', window.location.origin);
   }

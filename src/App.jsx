@@ -24,6 +24,8 @@ import {
   parseYoutubeUrl,
   buildYoutubeThumbUrl,
   formatYoutubeStart,
+  VIDEO_QUALITY_OPTIONS,
+  formatQualityLabel,
 } from './utils/youtube';
 import { VideoBackground } from './components/VideoBackground';
 import { BrandLogo } from './components/BrandLogo';
@@ -127,6 +129,15 @@ export default function App() {
   const [settingsTab, setSettingsTab] = useState('general'); // 'general' | 'background'
   const [ytInput, setYtInput] = useState('');
   const [ytError, setYtError] = useState('');
+  const [bgQualityMeta, setBgQualityMeta] = useState({ current: null, available: null, source: 'local' });
+
+  const handleBgQualityReport = useCallback((patch) => {
+    setBgQualityMeta((prev) => ({
+      source: patch.source ?? prev.source,
+      current: patch.current !== undefined ? patch.current : prev.current,
+      available: patch.available !== undefined ? patch.available : prev.available,
+    }));
+  }, []);
 
   const headerRef = useRef(null);
   const viewRef = useRef(view);
@@ -431,7 +442,9 @@ export default function App() {
           theme={resolvedTheme}
           dimmed={view === 'quiz'}
           intensity={state.settings.bgIntensity || 'balanced'}
+          quality={state.settings.bgQuality || 'auto'}
           customYoutube={state.settings.customYoutubeBg}
+          onQualityReport={handleBgQualityReport}
         />
       ) : state.settings.bgMode === '3d' ? (
         <Suspense fallback={<div className="scene3d-fallback" aria-hidden="true" />}>
@@ -1008,6 +1021,56 @@ export default function App() {
                   </p>
                 )}
               </div>
+
+              {/* Video Stream Quality Selector (2160p 4K down to 360p) */}
+              {state.settings.bgMode === 'video' && (
+                <div className="setting-block">
+                  <div className="quality-head">
+                    <span className="setting-label">Якість відео</span>
+                    {bgQualityMeta.current && formatQualityLabel(bgQualityMeta.current) && (
+                      <span className="quality-live-pill font-mono">
+                        Зараз:{' '}
+                        {bgQualityMeta.source === 'local' && bgQualityMeta.current === 'large'
+                          ? '540p (Легке)'
+                          : formatQualityLabel(bgQualityMeta.current)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="quality-grid" role="radiogroup" aria-label="Якість відео фону">
+                    {VIDEO_QUALITY_OPTIONS.map((opt) => {
+                      const active = (state.settings.bgQuality || 'auto') === opt.id;
+                      const avail = bgQualityMeta.available;
+                      const isUnavailableOnYt =
+                        bgQualityMeta.source === 'youtube' &&
+                        Array.isArray(avail) &&
+                        avail.length > 0 &&
+                        opt.id !== 'auto' &&
+                        !avail.includes(opt.id) &&
+                        !(opt.id === 'highres' && avail.includes('hd2160'));
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`quality-btn ${active ? 'is-active' : ''} ${
+                            isUnavailableOnYt ? 'is-dimmed-opt' : ''
+                          }`}
+                          onClick={() => updateSettings({ bgQuality: opt.id })}
+                          title={
+                            isUnavailableOnYt
+                              ? `${opt.label} може бути недоступна для цього відео YouTube`
+                              : `Якість ${opt.label}${opt.badge ? ' ' + opt.badge : ''}`
+                          }
+                        >
+                          <span className="quality-val font-mono">{opt.label}</span>
+                          {opt.badge && <sup className="quality-badge font-mono">{opt.badge}</sup>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Background Opacity / Mood (Applies to Video, YouTube, and 3D) */}
               {(state.settings.bgMode === 'video' || state.settings.bgMode === '3d') && (

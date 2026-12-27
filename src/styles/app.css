@@ -2760,6 +2760,79 @@ dialog::backdrop {
   border-radius: 5px;
   background: var(--bg-hover);
 }
+
+/* Video Quality Picker Grid (Авто, 2160p 4K, 1440p HD, 1080p HD, 720p, 480p, 360p) */
+.quality-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.quality-live-pill {
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  background: var(--signal-emerald-soft);
+  border: 1px solid color-mix(in oklab, var(--signal-emerald) 36%, transparent);
+  color: var(--signal-emerald);
+}
+.quality-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.38rem;
+  padding: 0.3rem;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+.quality-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14rem;
+  min-block-size: 36px;
+  padding: 0.36rem 0.4rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.quality-btn:hover:not(.is-active) {
+  background: var(--bg-hover);
+  color: var(--ink-primary);
+}
+.quality-btn.is-active {
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.32);
+}
+.quality-btn.is-dimmed-opt:not(.is-active) {
+  opacity: 0.48;
+}
+.quality-val {
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.quality-badge {
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1;
+  top: -0.35em;
+  color: var(--signal-amber);
+}
+.quality-btn.is-active .quality-badge {
+  color: var(--cta-ink);
+  opacity: 0.75;
+}
+@media (max-width: 420px) {
+  .quality-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 @media (max-width: 520px) {
   .yt-bg-form {
     flex-direction: column;
