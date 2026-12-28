@@ -97,15 +97,17 @@ export function formatYoutubeStart(seconds) {
   return `${m}:${String(rem).padStart(2, '0')}`;
 }
 
-export function buildYoutubeEmbedUrl(videoId, startSec = 0) {
+export function buildYoutubeEmbedUrl(videoId, startSec = 0, showControls = false) {
   if (!isValidYoutubeId(videoId)) return null;
-  // controls=1 lets the user open YouTube's native Gear -> Quality (2160p 4K .. 360p)
-  // directly inside the live iframe without reloading; during background playback,
-  // 116% overscan + startup curtain keep all player chrome completely hidden.
+  // Default background playback uses controls=0 & disablekb=1 so YouTube NEVER renders
+  // the center || pause overlay (even on mobile, seek/loop, or audio unmute).
+  // When the user explicitly opens the Quality Picker, showControls=true enables
+  // YouTube's native Gear -> Quality (2160p 4K .. 360p) menu cleanly.
   const params = new URLSearchParams({
     autoplay: '1',
     mute: '1',
-    controls: '1',
+    controls: showControls ? '1' : '0',
+    disablekb: showControls ? '0' : '1',
     rel: '0',
     modestbranding: '1',
     iv_load_policy: '3',

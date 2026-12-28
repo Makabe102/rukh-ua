@@ -61,6 +61,8 @@ export const VideoBackground = memo(function VideoBackground({
   const ytHandshakeIntervalRef = useRef(null);
   const ytConnectedRef = useRef(false);
   const ytDurationRef = useRef(0);
+  const ytCurrentTimeRef = useRef(0);
+  const ytPlayerStateRef = useRef(-1);
   const ytLoopLockRef = useRef(0);
   const localTimeRef = useRef(0);
   const onQualityReportRef = useRef(onQualityReport);
@@ -73,6 +75,10 @@ export const VideoBackground = memo(function VideoBackground({
   const [readyToShow, setReadyToShow] = useState(stillOnly);
   const [ytCurtainHidden, setYtCurtainHidden] = useState(false);
   const [liveYtQuality, setLiveYtQuality] = useState(null);
+  // Keep controls=0 by default so YouTube NEVER renders center || pause icon!
+  // Only latch controls=1 when the user explicitly opens the Quality Picker.
+  const [ytControlsLatched, setYtControlsLatched] = useState(false);
+  const [pickerResumeSec, setPickerResumeSec] = useState(null);
 
   const safeQuality = sanitizeVideoQuality(quality);
   const rawVol = Number(volume);
@@ -93,10 +99,35 @@ export const VideoBackground = memo(function VideoBackground({
   const baseEndSec = rawEndSec > baseStartSec ? rawEndSec : 0;
   const hasCustomYoutube = isValidYoutubeId(videoId);
 
+  const effectiveEmbedStart =
+    ytControlsLatched && pickerResumeSec != null ? pickerResumeSec : baseStartSec;
+
   const youtubeEmbedUrl = useMemo(
-    () => (hasCustomYoutube ? buildYoutubeEmbedUrl(videoId, baseStartSec) : null),
-    [hasCustomYoutube, videoId, baseStartSec]
+    () =>
+      hasCustomYoutube
+        ? buildYoutubeEmbedUrl(videoId, effectiveEmbedStart, ytControlsLatched)
+        : null,
+    [hasCustomYoutube, videoId, effectiveEmbedStart, ytControlsLatched]
   );
+
+  // Reset controls latch cleanly when switching to a completely different video
+  useEffect(() => {
+    setYtControlsLatched(false);
+    setPickerResumeSec(null);
+    ytCurrentTimeRef.current = baseStartSec;
+  }, [videoId, baseStartSec]);
+
+  // Latch controls=1 on demand ONLY when user explicitly opens YouTube Quality Picker
+  useEffect(() => {
+    if (ytPickerOpen && !ytControlsLatched) {
+      const resumeAt = Math.max(
+        baseStartSec,
+        Math.floor(ytCurrentTimeRef.current || baseStartSec)
+      );
+      setPickerResumeSec(resumeAt);
+      setYtControlsLatched(true);
+    }
+  }, [ytPickerOpen, ytControlsLatched, baseStartSec]);
 
   // Notify LaunchScreen once live video curtain clears (or immediately in still-only mode)
   useEffect(() => {
@@ -126,7 +157,9 @@ export const VideoBackground = memo(function VideoBackground({
     if (soundEnabledRef.current && safeVolumeRef.current > 0 && !document.hidden) {
       sendYtCommand('setVolume', [safeVolumeRef.current]);
       sendYtCommand('unMute');
-      sendYtCommand('playVideo');
+      if (ytPlayerStateRef.current !== 1) {
+        sendYtCommand('playVideo');
+      }
     } else {
       sendYtCommand('mute');
     }
@@ -149,7 +182,9 @@ export const VideoBackground = memo(function VideoBackground({
   // Escape key closes interactive YouTube quality picker cleanly & preserves user's sound preference
   const handleFinishPicker = useCallback(() => {
     syncYoutubeAudio();
-    sendYtCommand('playVideo');
+    if (ytPlayerStateRef.current !== 1) {
+      sendYtCommand('playVideo');
+    }
     onCloseYtPicker?.();
   }, [syncYoutubeAudio, sendYtCommand, onCloseYtPicker]);
 
@@ -236,6 +271,12 @@ export const VideoBackground = memo(function VideoBackground({
         if (typeof info.duration === 'number' && info.duration > 3) {
           ytDurationRef.current = info.duration;
         }
+        if (typeof info.currentTime === 'number' && info.currentTime >= 0) {
+          ytCurrentTimeRef.current = info.currentTime;
+        }
+        if (typeof info.playerState === 'number') {
+          ytPlayerStateRef.current = info.playerState;
+        }
 
         if (
           typeof info.playbackQuality === 'string' ||
@@ -257,11 +298,13 @@ export const VideoBackground = memo(function VideoBackground({
         }
 
         if (info.playerState === 1 && !ytRevealTimerRef.current) {
+          // With controls=0, there is ZERO || pause icon to wait out — reveal swiftly (750ms)!
+          const revealDelay = ytControlsLatched ? 3100 : 750;
           ytRevealTimerRef.current = setTimeout(() => {
             clearTimeout(ytFallbackTimerRef.current);
             ytFallbackTimerRef.current = null;
             setYtCurtainHidden(true);
-          }, 3100);
+          }, revealDelay);
         }
 
         // Seamless loop at custom endSec (e.g. 21:00 = 1260s -> back to 02:00 = 120s)
@@ -292,7 +335,7 @@ export const VideoBackground = memo(function VideoBackground({
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [hasCustomYoutube, stillOnly, baseStartSec, baseEndSec, sendYtCommand]);
+  }, [hasCustomYoutube, stillOnly, baseStartSec, baseEndSec, ytControlsLatched, sendYtCommand]);
 
   const handleYoutubeIframeLoad = useCallback(() => {
     setReadyToShow(true);
