@@ -22,6 +22,10 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  Coffee,
+  Copy,
+  Check,
+  ExternalLink,
 } from 'lucide-react';
 import {
   parseYoutubeUrl,
@@ -85,6 +89,10 @@ const NAV_ITEMS = [
   { id: 'analytics', label: 'Аналітика', icon: BarChart3 },
 ];
 
+const SUPPORT_PRIVAT_URL = 'https://www.privat24.ua/send/ldh1w';
+const SUPPORT_CARD_RAW = '5168752186324045';
+const SUPPORT_CARD_DISPLAY = '5168 7521 8632 4045';
+
 export default function App() {
   const {
     user,
@@ -134,11 +142,38 @@ export default function App() {
   const [ytInput, setYtInput] = useState('');
   const [ytError, setYtError] = useState('');
   const [ytQualityPickerOpen, setYtQualityPickerOpen] = useState(false);
+  const [cardCopied, setCardCopied] = useState(false);
+  const copyTimerRef = useRef(null);
   const [bgQualityMeta, setBgQualityMeta] = useState({
     current: null,
     available: null,
     source: 'local',
   });
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
+
+  const handleCopySupportCard = useCallback(async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(SUPPORT_CARD_RAW);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = SUPPORT_CARD_RAW;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCardCopied(true);
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCardCopied(false), 2200);
+    } catch {
+      // Ignore clipboard permission errors cleanly
+    }
+  }, []);
 
   const handleBgQualityReport = useCallback((patch) => {
     setBgQualityMeta((prev) => ({
@@ -823,9 +858,56 @@ export default function App() {
         />
       )}
 
-      {/* Subtle Official Attribution Footer */}
+      {/* Official Attribution & Developer Coffee Support Footer */}
       {view !== 'quiz' && (
         <footer className="site-footer">
+          <div className="footer-support-wrap">
+            <div className="footer-support-card">
+              <div className="footer-support-info">
+                <span className="footer-support-icon" aria-hidden="true">
+                  <Coffee size={19} strokeWidth={2.2} />
+                </span>
+                <div className="footer-support-copy">
+                  <strong>На каву розробнику</strong>
+                  <span>
+                    РУХ ПДР безкоштовний і без реклами. Якщо тренажер допоміг у підготовці —
+                    можна підтримати проєкт
+                  </span>
+                </div>
+              </div>
+
+              <div className="footer-support-actions">
+                <a
+                  href={SUPPORT_PRIVAT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-privat-btn"
+                >
+                  <Coffee size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Приват24 · На каву</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+
+                <button
+                  type="button"
+                  className={`footer-card-copy-btn ${cardCopied ? 'is-copied' : ''}`}
+                  onClick={handleCopySupportCard}
+                  aria-label="Скопіювати номер картки ПриватБанку"
+                  title="Натисніть, щоб скопіювати номер картки"
+                >
+                  <span className="font-mono">
+                    {cardCopied ? 'Картку скопійовано!' : SUPPORT_CARD_DISPLAY}
+                  </span>
+                  {cardCopied ? (
+                    <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                  ) : (
+                    <Copy size={14} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="footer-inner">
             <span>
               <strong>РУХ ПДР</strong> · База питань: офіційний документ ГСЦ МВС України (Наказ від
