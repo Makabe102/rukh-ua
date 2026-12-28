@@ -497,7 +497,12 @@ export default function App() {
   );
 
   return (
-    <div className={`app-root ${quizOpacityPct <= 45 ? 'is-quiz-sheer' : ''}`} style={quizRootVars}>
+    <div
+      className={`app-root bg-mode-${state.settings.bgMode || 'video'} ${
+        quizOpacityPct <= 45 ? 'is-quiz-sheer' : ''
+      }`}
+      style={quizRootVars}
+    >
       {/* Adaptive Background: Local Road Video / Custom YouTube Video / 3D Highway WebGL */}
       {state.settings.bgMode === 'video' ? (
         <VideoBackground
