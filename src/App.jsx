@@ -32,7 +32,6 @@ import {
   buildYoutubeThumbUrl,
   formatYoutubeStart,
   VIDEO_QUALITY_OPTIONS,
-  LOCAL_VIDEO_QUALITY_OPTIONS,
   formatQualityLabel,
 } from './utils/youtube';
 import { VideoBackground } from './components/VideoBackground';
@@ -627,7 +626,7 @@ export default function App() {
               )}
             </button>
 
-            {state.settings.bgMode === 'video' && state.settings.customYoutubeBg?.videoId && (
+            {state.settings.bgMode === 'video' && (
               <button
                 type="button"
                 className={`icon-btn header-sound-btn ${state.settings.bgVideoSound ? 'is-sound-on' : ''}`}
@@ -1159,7 +1158,7 @@ export default function App() {
                       type="button"
                       className="btn btn-ghost btn-sm yt-bg-reset"
                       onClick={handleResetYoutubeBg}
-                      title="Повернути стандартне відео дороги"
+                      title="Повернути стандартне відео: Київ 4K (02:00–21:00)"
                     >
                       <RotateCcw size={14} aria-hidden="true" />
                       <span>Скинути</span>
@@ -1167,88 +1166,60 @@ export default function App() {
                   </div>
                 ) : (
                   <p className="yt-bg-hint">
-                    Вставте посилання з <strong>youtube.com</strong> або <strong>youtu.be</strong>{' '}
-                    (підтримуються Shorts і таймкод <code>?t=...</code>). Відтворюється без звуку
-                    по колу.
+                    За замовчуванням грає <strong>Kyiv City Drive 4K</strong> (02:00–21:00 по колу).
+                    Можете вставити своє посилання з <strong>youtube.com</strong> або{' '}
+                    <strong>youtu.be</strong>.
                   </p>
                 )}
               </div>
 
-              {/* Video Stream Quality Control: Real Native YouTube Picker (Zero-Reload) OR Real Local Tiers */}
+              {/* Video Stream Quality Control: Real Native YouTube Picker (Zero-Reload) */}
               {state.settings.bgMode === 'video' && (
                 <div className="setting-block">
                   <div className="quality-head">
                     <span className="setting-label">Якість відео</span>
                     {bgQualityMeta.current && formatQualityLabel(bgQualityMeta.current) && (
                       <span className="quality-live-pill font-mono">
-                        Зараз:{' '}
-                        {bgQualityMeta.source === 'local' && bgQualityMeta.current === 'large'
-                          ? '540p'
-                          : formatQualityLabel(bgQualityMeta.current)}
+                        Зараз: {formatQualityLabel(bgQualityMeta.current)}
                       </span>
                     )}
                   </div>
 
-                  {state.settings.customYoutubeBg?.videoId ? (
-                    <div className="yt-quality-box">
-                      <div className="yt-avail-row font-mono" aria-label="Доступні якості відео">
-                        {VIDEO_QUALITY_OPTIONS.filter((o) => o.id !== 'auto').map((opt) => {
-                          const curNorm =
-                            bgQualityMeta.current === 'hd2160' ? 'highres' : bgQualityMeta.current;
-                          const isCurrent = curNorm === opt.id;
-                          const avail = bgQualityMeta.available;
-                          const isAvailable =
-                            !Array.isArray(avail) ||
-                            avail.length === 0 ||
-                            avail.includes(opt.id) ||
-                            (opt.id === 'highres' && avail.includes('hd2160'));
-                          return (
-                            <span
-                              key={opt.id}
-                              className={`yt-avail-chip ${isCurrent ? 'is-current' : ''} ${
-                                !isAvailable ? 'is-missing' : ''
-                              }`}
-                            >
-                              {opt.label}
-                              {opt.badge && <sup>{opt.badge}</sup>}
-                            </span>
-                          );
-                        })}
-                      </div>
-
-                      <button
-                        type="button"
-                        className="yt-quality-open-btn"
-                        onClick={openYoutubeQualityPicker}
-                      >
-                        <Settings size={16} aria-hidden="true" />
-                        <span>Обрати якість у плеєрі YouTube (4K – 360p)</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="quality-grid quality-grid-4" role="radiogroup" aria-label="Якість відео фону">
-                      {LOCAL_VIDEO_QUALITY_OPTIONS.map((opt) => {
-                        const active =
-                          (state.settings.bgQuality || 'auto') === opt.id ||
-                          (opt.id === 'hd1080' &&
-                            ['highres', 'hd1440'].includes(state.settings.bgQuality)) ||
-                          (opt.id === 'large' && state.settings.bgQuality === 'hd720');
+                  <div className="yt-quality-box">
+                    <div className="yt-avail-row font-mono" aria-label="Доступні якості відео">
+                      {VIDEO_QUALITY_OPTIONS.filter((o) => o.id !== 'auto').map((opt) => {
+                        const curNorm =
+                          bgQualityMeta.current === 'hd2160' ? 'highres' : bgQualityMeta.current;
+                        const isCurrent = curNorm === opt.id;
+                        const avail = bgQualityMeta.available;
+                        const isAvailable =
+                          !Array.isArray(avail) ||
+                          avail.length === 0 ||
+                          avail.includes(opt.id) ||
+                          (opt.id === 'highres' && avail.includes('hd2160'));
                         return (
-                          <button
+                          <span
                             key={opt.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={active}
-                            className={`quality-btn ${active ? 'is-active' : ''}`}
-                            onClick={() => updateSettings({ bgQuality: opt.id })}
+                            className={`yt-avail-chip ${isCurrent ? 'is-current' : ''} ${
+                              !isAvailable ? 'is-missing' : ''
+                            }`}
                           >
-                            <span className="quality-val font-mono">{opt.label}</span>
-                            {opt.badge && <sup className="quality-badge font-mono">{opt.badge}</sup>}
-                          </button>
+                            {opt.label}
+                            {opt.badge && <sup>{opt.badge}</sup>}
+                          </span>
                         );
                       })}
                     </div>
-                  )}
+
+                    <button
+                      type="button"
+                      className="yt-quality-open-btn"
+                      onClick={openYoutubeQualityPicker}
+                    >
+                      <Settings size={16} aria-hidden="true" />
+                      <span>Обрати якість у плеєрі YouTube (4K – 360p)</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -1263,9 +1234,7 @@ export default function App() {
                       <div>
                         <strong>Звук фонового відео</strong>
                         <span>
-                          {state.settings.customYoutubeBg?.videoId
-                            ? 'На початку завжди вимкнено — вмикайте і регулюйте гучність нижче'
-                            : 'Працює для ваших відео з YouTube (стандартна дорога без звуку)'}
+                          На початку завжди вимкнено — вмикайте і регулюйте гучність нижче
                         </span>
                       </div>
                       <input

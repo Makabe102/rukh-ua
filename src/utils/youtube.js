@@ -15,6 +15,18 @@ const ALLOWED_YOUTUBE_HOSTS = new Set([
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
+/**
+ * Default built-in background video: Kyiv City Drive POV 4K
+ * Loops seamlessly from 02:00 (120s) to 21:00 (1260s) -> back to 02:00.
+ */
+export const DEFAULT_YOUTUBE_BG = {
+  videoId: 'x4Po5UKQKFo',
+  startSec: 120,
+  endSec: 1260,
+  title: 'Kyiv City Drive 4K',
+  url: 'https://www.youtube.com/watch?v=x4Po5UKQKFo&t=120s',
+};
+
 export const VIDEO_QUALITY_OPTIONS = [
   { id: 'auto', label: 'Авто', badge: null },
   { id: 'highres', label: '2160p', badge: '4K' },
@@ -125,9 +137,12 @@ export function sanitizeCustomYoutubeBg(raw) {
   const videoId = typeof raw.videoId === 'string' ? raw.videoId.trim() : '';
   if (!isValidYoutubeId(videoId)) return null;
   const startSec = Math.max(0, Math.min(86400, Math.floor(Number(raw.startSec) || 0)));
+  const rawEnd = Math.floor(Number(raw.endSec) || 0);
+  const endSec = rawEnd > startSec && rawEnd <= 86400 ? rawEnd : 0;
   return {
     videoId,
     startSec,
+    ...(endSec > 0 ? { endSec } : {}),
     url: `https://youtu.be/${videoId}${startSec > 0 ? `?t=${startSec}` : ''}`,
   };
 }

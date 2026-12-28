@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { sanitizeCustomYoutubeBg, sanitizeVideoQuality } from '../utils/youtube';
 
 const STORAGE_KEY = 'rukh_pdr_state_v1';
+const DEFAULT_BG_REV = 2; // v2: Kyiv City Drive 4K (02:00 -> 21:00 seamless loop)
 
 const DEFAULT_STATE = {
   category: 'B',
@@ -17,8 +18,9 @@ const DEFAULT_STATE = {
     bgQuality: 'auto', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
     quizPanelOpacity: 75, // 15..100 (% opacity of quiz panels)
     bgVideoSound: false, // OFF by default on initial load
-    bgVideoVolume: 50, // 5..100 (% volume when sound enabled)
-    customYoutubeBg: null, // { videoId, startSec, url } | null
+    bgVideoVolume: 50, // 0..100 (% volume when sound enabled)
+    customYoutubeBg: null, // null -> built-in Kyiv 4K (02:00-21:00); or { videoId, startSec, endSec?, url }
+    bgDefaultRev: DEFAULT_BG_REV,
     settingsUpdatedAt: 0,
     scene3d: 'active', // 'active' | 'calm' | 'off'
     sound: true,
@@ -137,6 +139,8 @@ function loadInitial() {
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return DEFAULT_STATE;
+    const parsedSettings = sanitizePlainObject(parsed.settings);
+    const needsBgUpgrade = (Number(parsedSettings.bgDefaultRev) || 0) < DEFAULT_BG_REV;
     return {
       ...DEFAULT_STATE,
       category: sanitizeCategory(parsed.category),
@@ -145,14 +149,18 @@ function loadInitial() {
       ticketStatus: {},
       settings: {
         ...DEFAULT_STATE.settings,
-        ...sanitizePlainObject(parsed.settings),
-        bgQuality: sanitizeVideoQuality(parsed.settings?.bgQuality),
-        quizPanelOpacity: sanitizeQuizOpacity(parsed.settings?.quizPanelOpacity),
+        ...parsedSettings,
+        bgMode: needsBgUpgrade ? 'video' : parsedSettings.bgMode || 'video',
+        bgQuality: sanitizeVideoQuality(parsedSettings.bgQuality),
+        quizPanelOpacity: sanitizeQuizOpacity(parsedSettings.quizPanelOpacity),
         // Always start muted at the beginning of a visit (user opts in per session)
         bgVideoSound: false,
-        bgVideoVolume: sanitizeVideoVolume(parsed.settings?.bgVideoVolume),
-        customYoutubeBg: sanitizeCustomYoutubeBg(parsed.settings?.customYoutubeBg),
-        settingsUpdatedAt: Math.max(0, Number(parsed.settings?.settingsUpdatedAt) || 0),
+        bgVideoVolume: sanitizeVideoVolume(parsedSettings.bgVideoVolume),
+        customYoutubeBg: needsBgUpgrade ? null : sanitizeCustomYoutubeBg(parsedSettings.customYoutubeBg),
+        bgDefaultRev: DEFAULT_BG_REV,
+        settingsUpdatedAt: needsBgUpgrade
+          ? Date.now()
+          : Math.max(0, Number(parsedSettings.settingsUpdatedAt) || 0),
       },
       streak: evaluateStreakOnVisit(parsed.streak),
     };
@@ -235,7 +243,10 @@ function mergeLocalAndCloudState(localState, cloudRow) {
 
   // Keep per-device live sound toggle strictly local to the active session
   const localAudioOn = Boolean(localCfg.bgVideoSound);
-  const cloudWinsSettings = cloudHasCfg && cloudTs >= localTs;
+  const cloudRev = Number(cloudCfg.bgDefaultRev) || 0;
+  const localRev = Number(localCfg.bgDefaultRev) || 0;
+  const cloudWinsSettings =
+    cloudHasCfg && (cloudRev > localRev || (cloudRev === localRev && cloudTs >= localTs));
   const mergedSettings = cloudWinsSettings
     ? {
         ...DEFAULT_STATE.settings,
@@ -245,8 +256,10 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         quizPanelOpacity: sanitizeQuizOpacity(cloudCfg.quizPanelOpacity),
         bgVideoSound: localAudioOn,
         bgVideoVolume: sanitizeVideoVolume(cloudCfg.bgVideoVolume),
-        customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
-        settingsUpdatedAt: cloudTs,
+        customYoutubeBg:
+          cloudRev < DEFAULT_BG_REV ? null : sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
+        bgDefaultRev: DEFAULT_BG_REV,
+        settingsUpdatedAt: cloudRev < DEFAULT_BG_REV ? Date.now() : cloudTs,
       }
     : {
         ...DEFAULT_STATE.settings,
@@ -256,8 +269,10 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         quizPanelOpacity: sanitizeQuizOpacity(localCfg.quizPanelOpacity),
         bgVideoSound: localAudioOn,
         bgVideoVolume: sanitizeVideoVolume(localCfg.bgVideoVolume),
-        customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
-        settingsUpdatedAt: localTs,
+        customYoutubeBg:
+          localRev < DEFAULT_BG_REV ? null : sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
+        bgDefaultRev: DEFAULT_BG_REV,
+        settingsUpdatedAt: localRev < DEFAULT_BG_REV ? Date.now() : localTs,
       };
 
   return {

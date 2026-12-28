@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, memo, useMemo, useCallback } from 'react';
 import { Check, Settings } from 'lucide-react';
 import {
+  DEFAULT_YOUTUBE_BG,
   buildYoutubeEmbedUrl,
   buildYoutubeThumbUrl,
   buildYoutubeMaxThumbUrl,
@@ -80,9 +81,17 @@ export const VideoBackground = memo(function VideoBackground({
   const safeVolumeRef = useRef(safeVolume);
   soundEnabledRef.current = Boolean(soundEnabled);
   safeVolumeRef.current = safeVolume;
-  const videoId = customYoutube?.videoId || '';
-  const baseStartSec = Math.max(0, Math.floor(Number(customYoutube?.startSec) || 0));
-  const hasCustomYoutube = Boolean(customYoutube && isValidYoutubeId(videoId));
+
+  // Use user's custom YouTube background if set, otherwise built-in Kyiv 4K POV (02:00 -> 21:00 loop)
+  const activeYoutube =
+    customYoutube && isValidYoutubeId(customYoutube.videoId)
+      ? customYoutube
+      : DEFAULT_YOUTUBE_BG;
+  const videoId = activeYoutube.videoId;
+  const baseStartSec = Math.max(0, Math.floor(Number(activeYoutube.startSec) || 0));
+  const rawEndSec = Math.floor(Number(activeYoutube.endSec) || 0);
+  const baseEndSec = rawEndSec > baseStartSec ? rawEndSec : 0;
+  const hasCustomYoutube = isValidYoutubeId(videoId);
 
   const youtubeEmbedUrl = useMemo(
     () => (hasCustomYoutube ? buildYoutubeEmbedUrl(videoId, baseStartSec) : null),
@@ -254,19 +263,26 @@ export const VideoBackground = memo(function VideoBackground({
           }, 3400);
         }
 
-        // Seamless pre-end loop (0.9s before end prevents end-screen / replay icons)
-        if (
-          typeof info.currentTime === 'number' &&
-          ytDurationRef.current > 5 &&
-          info.currentTime >= ytDurationRef.current - 0.9 &&
-          Date.now() - ytLoopLockRef.current > 2500
-        ) {
-          ytLoopLockRef.current = Date.now();
-          sendYtCommand('seekTo', [baseStartSec, true]);
-          sendYtCommand('playVideo');
+        // Seamless loop at custom endSec (e.g. 21:00 = 1260s -> back to 02:00 = 120s)
+        // OR 0.9s before full video end to prevent YouTube end-screen / replay icons
+        if (typeof info.currentTime === 'number' && Date.now() - ytLoopLockRef.current > 2500) {
+          const naturalLoopAt = ytDurationRef.current > 5 ? ytDurationRef.current - 0.9 : 0;
+          const loopThreshold =
+            baseEndSec > 0 && naturalLoopAt > 0
+              ? Math.min(baseEndSec, naturalLoopAt)
+              : baseEndSec > 0
+              ? baseEndSec
+              : naturalLoopAt;
+
+          if (loopThreshold > 0 && info.currentTime >= loopThreshold) {
+            ytLoopLockRef.current = Date.now();
+            sendYtCommand('seekTo', [baseStartSec, true]);
+            sendYtCommand('playVideo');
+          }
         }
 
         if (info.playerState === 0) {
+          ytLoopLockRef.current = Date.now();
           sendYtCommand('seekTo', [baseStartSec, true]);
           sendYtCommand('playVideo');
         }
@@ -275,7 +291,7 @@ export const VideoBackground = memo(function VideoBackground({
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [hasCustomYoutube, stillOnly, baseStartSec, sendYtCommand]);
+  }, [hasCustomYoutube, stillOnly, baseStartSec, baseEndSec, sendYtCommand]);
 
   const handleYoutubeIframeLoad = useCallback(() => {
     setReadyToShow(true);
