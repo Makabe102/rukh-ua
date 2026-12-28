@@ -301,12 +301,13 @@ export function applyThemePreference(pref) {
       localStorage.removeItem('rukh-color-scheme');
     } catch {}
   }
-  const onlyScheme = `only ${resolved}`;
-  if (meta) meta.setAttribute('content', onlyScheme);
-  if (sup) sup.setAttribute('content', onlyScheme);
-  if (themeMeta) themeMeta.setAttribute('content', resolved === 'light' ? '#eef3f9' : '#090b10');
+  /* Keep meta color-scheme="light dark" so Android Chrome Auto-Dark, Samsung Internet &
+     Telegram Custom Tabs see native dark-theme support and NEVER invert Light Theme pixels */
+  if (meta) meta.setAttribute('content', 'light dark');
+  if (sup) sup.setAttribute('content', 'light dark');
+  if (themeMeta) themeMeta.setAttribute('content', resolved === 'light' ? '#edf1f7' : '#07090d');
   document.documentElement.dataset.theme = resolved;
-  document.documentElement.style.colorScheme = onlyScheme;
+  document.documentElement.style.colorScheme = resolved === 'dark' ? 'dark' : 'light dark';
   return resolved;
 }
 

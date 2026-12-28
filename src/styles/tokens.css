@@ -1,12 +1,13 @@
 /* ==========================================================================
    РУХ — True Liquid Crystal Glass & Open-Road Cinema Design Tokens
-   Explicit theme lock (`color-scheme: only dark` / `only light`) prevents
-   Android Chrome / Samsung Internet Force-Dark algorithmic color inversion
-   while keeping Desktop & Mobile palettes 100% consistent.
+   Declaring `color-scheme: light dark` + `@media (prefers-color-scheme: dark)`
+   tells Android Chrome Auto-Dark, Samsung Internet & WebView Algorithmic
+   Darkening that this site natively supports Dark Mode — completely disarming
+   forced pixel inversion even when the user activates Light Theme on a Dark OS.
    ========================================================================== */
 
 :root {
-  color-scheme: only dark;
+  color-scheme: light dark;
 
   /* Refined Architectural Cyrillic Typography */
   --font-display: 'Geologica', 'Manrope', system-ui, -apple-system, sans-serif;
@@ -30,7 +31,7 @@
 /* Smoked Obsidian Asphalt Dark Theme (default + explicit data-theme="dark") */
 :root,
 :root[data-theme="dark"] {
-  color-scheme: only dark;
+  color-scheme: dark;
 
   --bg-canvas: #07090d;
   --bg-surface: rgba(11, 14, 20, 0.68);
@@ -74,9 +75,13 @@
   --shadow-cta: 0 16px 34px -12px var(--shadow-cta-color);
 }
 
-/* Architectural Alabaster Daylight Theme */
+/* Architectural Alabaster Daylight Theme
+   Note: keeping `color-scheme: light dark` guarantees Blink/WebView/Samsung
+   resolved `used_color_scheme` = dark on Dark-mode phones, which disables
+   `DarkModeFilter` algorithmic darkening so pure white cards stay pure white! */
 :root[data-theme="light"] {
-  color-scheme: only light;
+  color-scheme: light dark;
+  forced-color-adjust: none;
 
   --bg-canvas: #edf1f7;
   --bg-surface: rgba(255, 255, 255, 0.80);
@@ -118,6 +123,16 @@
   --shadow-cta-color: rgba(15, 23, 42, 0.24);
   --shadow-card: 0 24px 52px -20px var(--shadow-card-color);
   --shadow-cta: 0 14px 30px -10px var(--shadow-cta-color);
+}
+
+/* Explicit native prefers-color-scheme: dark media block so Samsung Internet
+   & Android WebView detect native dark CSS support and disable Force-Dark */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-canvas: #07090d;
+    --ink-primary: #f8fafc;
+  }
 }
 
 @media (forced-colors: active) {
