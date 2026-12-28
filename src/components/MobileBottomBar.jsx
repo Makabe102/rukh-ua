@@ -14,6 +14,8 @@ import {
   Zap,
   Award,
   Settings,
+  Sun,
+  Moon,
   Check,
   X,
   ChevronRight,
@@ -55,6 +57,8 @@ export function MobileBottomBar({
   onStartBookmarks,
   onOpenAccount,
   onOpenSettings,
+  theme,
+  onToggleTheme,
 }) {
   // Lock body scroll while a mobile bottom sheet is open
   useEffect(() => {
@@ -340,6 +344,25 @@ export function MobileBottomBar({
               >
                 <Zap size={18} className="text-amber" aria-hidden="true" />
                 <span className="m-sheet-row-label">Експрес 20 випадкових</span>
+                <ChevronRight size={16} className="text-muted" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                className="m-sheet-row"
+                onClick={() => onToggleTheme?.()}
+              >
+                {theme === 'light' ? (
+                  <Moon size={18} className="text-secondary" aria-hidden="true" />
+                ) : (
+                  <Sun size={18} className="text-amber" aria-hidden="true" />
+                )}
+                <span className="m-sheet-row-label">
+                  {theme === 'light' ? 'Увімкнути темну тему' : 'Увімкнути світлу тему'}
+                </span>
+                <span className="m-sheet-row-badge font-mono">
+                  {theme === 'light' ? 'День' : 'Ніч'}
+                </span>
                 <ChevronRight size={16} className="text-muted" aria-hidden="true" />
               </button>
 

@@ -874,6 +874,8 @@ export default function App() {
           onStartBookmarks={startBookmarks}
           onOpenAccount={openAccountModal}
           onOpenSettings={() => openSettingsModal('general')}
+          theme={resolvedTheme}
+          onToggleTheme={quickToggleTheme}
         />
       )}
 
