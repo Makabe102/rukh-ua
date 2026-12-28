@@ -338,8 +338,11 @@ h2[tabindex="-1"]:focus {
   place-items: center;
   padding: 1.5rem;
   overflow: hidden;
+  /* Smoked translucent glass so Chrome never throttles the YouTube iframe and live road glides softly behind! */
   background:
-    radial-gradient(72% 58% at 50% 44%, #111827 0%, #07090d 72%);
+    radial-gradient(72% 58% at 50% 44%, rgba(15, 21, 34, 0.56) 0%, rgba(7, 9, 13, 0.78) 76%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
   color: #f8fafc;
   opacity: 1;
   transform: scale(1);
@@ -350,7 +353,7 @@ h2[tabindex="-1"]:focus {
 }
 .launch-screen.is-light {
   background:
-    radial-gradient(72% 58% at 50% 44%, #ffffff 0%, #e7edf6 74%);
+    radial-gradient(72% 58% at 50% 44%, rgba(255, 255, 255, 0.64) 0%, rgba(231, 237, 246, 0.82) 76%);
   color: #0b1120;
 }
 .launch-screen.is-exiting {

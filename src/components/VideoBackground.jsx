@@ -305,7 +305,6 @@ export const VideoBackground = memo(function VideoBackground({
           if (cur) {
             ytQualityRef.current = cur;
             setLiveYtQuality(cur);
-            // As soon as YouTube ABR hits 1080p+ HD while playing, unveil promptly!
             if (
               !ytRevealedRef.current &&
               !ytControlsLatched &&
@@ -313,7 +312,7 @@ export const VideoBackground = memo(function VideoBackground({
               (HIGH_QUALITY_TIERS.has(cur) || cur === 'hd2160')
             ) {
               clearTimeout(ytRevealTimerRef.current);
-              ytRevealTimerRef.current = setTimeout(revealCurtain, 450);
+              ytRevealTimerRef.current = setTimeout(revealCurtain, 280);
             }
           }
           onQualityReportRef.current?.({
@@ -327,11 +326,9 @@ export const VideoBackground = memo(function VideoBackground({
         }
 
         if (info.playerState === 1 && !ytRevealedRef.current && !ytRevealTimerRef.current) {
-          // Give YouTube ABR up to 2.5s behind the LaunchScreen to ramp from 480p/720p up to 1080p HD
-          // (or reveal swiftly in 450ms if already at 1080p+ HD)
-          const curQ = ytQualityRef.current;
-          const alreadyHd = curQ && (HIGH_QUALITY_TIERS.has(curQ) || curQ === 'hd2160');
-          const revealDelay = ytControlsLatched ? 3100 : alreadyHd ? 450 : 2500;
+          // Reveal the live moving video quickly behind the frosted LaunchScreen (400ms with controls=0)
+          // so the road is visibly gliding in motion while the LaunchScreen finishes its smooth exit!
+          const revealDelay = ytControlsLatched ? 3100 : 400;
           ytRevealTimerRef.current = setTimeout(revealCurtain, revealDelay);
         }
 

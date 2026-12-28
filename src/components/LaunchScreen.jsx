@@ -39,7 +39,8 @@ export function LaunchScreen({ dataReady, bgMode, bgReady, theme = 'dark' }) {
   useEffect(() => {
     if (!fullyReady || dismissedRef.current) return;
     const elapsed = Date.now() - mountTimeRef.current;
-    const minBeat = needsVideoWait ? 850 : 650;
+    // Keep a smooth ~1.5s cinematic beat so the live moving road glides behind the frosted splash
+    const minBeat = needsVideoWait ? 1550 : 650;
     const delay = Math.max(0, minBeat - elapsed);
     const t = setTimeout(triggerExit, delay);
     return () => clearTimeout(t);
