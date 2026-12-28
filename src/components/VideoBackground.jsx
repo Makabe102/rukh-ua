@@ -66,6 +66,10 @@ export const VideoBackground = memo(function VideoBackground({
   const ytQualityRef = useRef(null);
   const ytRevealedRef = useRef(false);
   const ytLoopLockRef = useRef(0);
+  const ytResumeLockRef = useRef(0);
+  const ytMutedRef = useRef(true);
+  const ytPickerOpenRef = useRef(Boolean(ytPickerOpen));
+  ytPickerOpenRef.current = Boolean(ytPickerOpen);
   const localTimeRef = useRef(0);
   const onQualityReportRef = useRef(onQualityReport);
   onQualityReportRef.current = onQualityReport;
@@ -156,30 +160,51 @@ export const VideoBackground = memo(function VideoBackground({
 
   const syncYoutubeAudio = useCallback(() => {
     if (!hasCustomYoutube || stillOnly) return;
-    if (soundEnabledRef.current && safeVolumeRef.current > 0 && !document.hidden) {
+    const shouldHear = soundEnabledRef.current && safeVolumeRef.current > 0 && !document.hidden;
+    if (shouldHear) {
       sendYtCommand('setVolume', [safeVolumeRef.current]);
-      sendYtCommand('unMute');
-      if (ytPlayerStateRef.current !== 1) {
+      if (ytMutedRef.current) {
+        sendYtCommand('unMute');
+        ytMutedRef.current = false;
+      }
+      if (ytPlayerStateRef.current !== 1 && ytPlayerStateRef.current !== -1) {
         sendYtCommand('playVideo');
       }
-    } else {
+    } else if (!ytMutedRef.current) {
+      // Only send mute when actually unmuted — avoids poking YouTube HUD on every tab switch!
       sendYtCommand('mute');
+      ytMutedRef.current = true;
     }
   }, [hasCustomYoutube, stillOnly, sendYtCommand]);
 
-  // Apply sound toggle & volume immediately to live YouTube player (also mute when tab is hidden)
+  // Apply sound toggle & volume immediately, and auto-resume if OS/browser paused while inactive
   useEffect(() => {
     if (!hasCustomYoutube || stillOnly) return;
     syncYoutubeAudio();
 
-    const onVisibility = () => {
+    const resumeIfPaused = () => {
+      if (document.hidden) {
+        syncYoutubeAudio();
+        return;
+      }
+      if (ytPickerOpenRef.current) return;
       syncYoutubeAudio();
+      if (
+        (ytPlayerStateRef.current === 2 || ytPlayerStateRef.current === 5) &&
+        Date.now() - ytResumeLockRef.current > 1200
+      ) {
+        ytResumeLockRef.current = Date.now();
+        sendYtCommand('playVideo');
+      }
     };
-    document.addEventListener('visibilitychange', onVisibility);
+
+    document.addEventListener('visibilitychange', resumeIfPaused);
+    window.addEventListener('focus', resumeIfPaused);
     return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', resumeIfPaused);
+      window.removeEventListener('focus', resumeIfPaused);
     };
-  }, [hasCustomYoutube, stillOnly, soundEnabled, safeVolume, syncYoutubeAudio]);
+  }, [hasCustomYoutube, stillOnly, soundEnabled, safeVolume, syncYoutubeAudio, sendYtCommand]);
 
   // Escape key closes interactive YouTube quality picker cleanly & preserves user's sound preference
   const handleFinishPicker = useCallback(() => {
@@ -213,6 +238,8 @@ export const VideoBackground = memo(function VideoBackground({
     ytQualityRef.current = null;
     ytRevealedRef.current = false;
     ytLoopLockRef.current = 0;
+    ytResumeLockRef.current = 0;
+    ytMutedRef.current = true;
     setYtCurtainHidden(false);
     setLiveYtQuality(null);
 
@@ -263,8 +290,9 @@ export const VideoBackground = memo(function VideoBackground({
         if (soundEnabledRef.current && safeVolumeRef.current > 0 && !document.hidden) {
           sendYtCommand('setVolume', [safeVolumeRef.current]);
           sendYtCommand('unMute');
+          ytMutedRef.current = false;
         } else {
-          sendYtCommand('mute');
+          ytMutedRef.current = true;
         }
         // Best-effort 1080p startup quality hint (YouTube ABR may still adapt to viewport/network)
         sendYtCommand('setPlaybackQualityRange', ['hd1080', 'hd1080']);
@@ -353,6 +381,17 @@ export const VideoBackground = memo(function VideoBackground({
         if (info.playerState === 0) {
           ytLoopLockRef.current = Date.now();
           sendYtCommand('seekTo', [baseStartSec, true]);
+          sendYtCommand('playVideo');
+        }
+
+        // Auto-resume if browser/OS/inactivity unexpectedly paused the background iframe
+        if (
+          info.playerState === 2 &&
+          !ytPickerOpenRef.current &&
+          !document.hidden &&
+          Date.now() - ytResumeLockRef.current > 1500
+        ) {
+          ytResumeLockRef.current = Date.now();
           sendYtCommand('playVideo');
         }
       }
