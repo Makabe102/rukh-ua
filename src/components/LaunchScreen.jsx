@@ -158,81 +158,68 @@ export function LaunchScreen({ dataReady, bgMode, bgReady, theme = 'dark' }) {
           <span className="launch-tag font-mono">ПДР</span>
         </div>
 
-        {/* Sleek Fastback Car Driving Along an Asphalt Road Progress Track */}
-        <div className="launch-road-loader" aria-hidden="true">
-          {/* Moving car anchored to live progress (clamped smoothly inside track) */}
-          <div
-            className="launch-car-rig"
-            style={{ left: `${Math.max(15, Math.min(96, roundedPct))}%` }}
-          >
-            {/* Forward LED Headlight Beam Cone */}
-            <span className="launch-headlight-cone" />
-
-            {/* Sculpted Modern Fastback Silhouette SVG */}
-            <svg
-              className="launch-car-svg"
-              width="52"
-              height="22"
-              viewBox="0 0 52 22"
-              fill="none"
-            >
-              {/* Soft road underbody shadow */}
-              <ellipse cx="26" cy="20.2" rx="20" ry="1.6" fill="currentColor" fillOpacity="0.28" />
-
-              {/* Aerodynamic fastback body */}
-              <path
-                d="M4.5 14.8L5.4 11.4C5.8 10 7 9.1 8.5 8.9L14.2 8.2L20.6 4.1C22.1 3.2 23.9 2.8 25.8 2.8H32.2C34.4 2.8 36.5 3.7 38 5.2L41.8 8.7L46.9 9.7C48.4 10 49.5 11.3 49.5 12.8V15.1C49.5 15.9 48.9 16.5 48.1 16.5H44.6C44.1 13.9 41.9 12.1 39.2 12.1C36.5 12.1 34.3 13.9 33.8 16.5H18.4C17.9 13.9 15.7 12.1 13 12.1C10.3 12.1 8.1 13.9 7.6 16.5H5.8C5 16.5 4.3 15.7 4.5 14.8Z"
-                fill="currentColor"
-              />
-
-              {/* Dark sculpted greenhouse window */}
-              <path
-                d="M16.2 8.4L21.4 5.1C22.4 4.5 23.7 4.2 25 4.2H31.8C33.4 4.2 35 4.8 36.2 5.9L39 8.5L16.2 8.4Z"
-                className="launch-car-glass"
-              />
-              {/* Crisp B-pillar divider */}
-              <line
-                x1="28.2"
-                y1="4.2"
-                x2="27.3"
-                y2="8.5"
-                stroke="currentColor"
-                strokeWidth="1.15"
-              />
-
-              {/* Glowing crimson LED taillight */}
-              <rect x="4.6" y="10.8" width="3" height="1.8" rx="0.9" fill="#ef4444" />
-              {/* Crisp LED DRL headlight */}
-              <path
-                d="M46.2 11.1L49.1 11.6C49.3 11.7 49.4 12.3 49 12.5L45.9 12.2C45.5 12.1 45.7 11 46.2 11.1Z"
-                fill="#fde68a"
-              />
-
-              {/* Rear Wheel */}
-              <g className="launch-wheel launch-wheel-rear">
-                <circle cx="13" cy="16.4" r="3.6" className="launch-wheel-tire" />
-                <circle cx="13" cy="16.4" r="1.9" className="launch-wheel-rim" />
-                <line x1="13" y1="14.7" x2="13" y2="18.1" className="launch-wheel-spoke" />
-                <line x1="11.3" y1="16.4" x2="14.7" y2="16.4" className="launch-wheel-spoke" />
-              </g>
-
-              {/* Front Wheel */}
-              <g className="launch-wheel launch-wheel-front">
-                <circle cx="39.2" cy="16.4" r="3.6" className="launch-wheel-tire" />
-                <circle cx="39.2" cy="16.4" r="1.9" className="launch-wheel-rim" />
-                <line x1="39.2" y1="14.7" x2="39.2" y2="18.1" className="launch-wheel-spoke" />
-                <line x1="37.5" y1="16.4" x2="40.9" y2="16.4" className="launch-wheel-spoke" />
-              </g>
-            </svg>
+        {/* Realistic Multi-Layer Asphalt Highway & Photorealistic Sports Sedan */}
+        <div className="launch-highway-stage" aria-hidden="true">
+          {/* Background Roadside Guardrail & Moving Reflector Posts */}
+          <div className="launch-guardrail">
+            <div className="launch-guardrail-posts" />
+            <div className="launch-guardrail-beam" />
           </div>
 
-          {/* Asphalt Road Strip with Moving Center Dashes & Illuminated Wake Trail */}
-          <div className="launch-road-strip">
-            <div className="launch-road-dashes" />
+          {/* 2.5D Textured Asphalt Road Surface */}
+          <div className="launch-asphalt-deck">
+            <div className="launch-shoulder-top" />
+            <div className="launch-lane-dashes" />
+            <div className="launch-shoulder-bottom" />
+            {/* Sleek illuminated road-edge progress line */}
             <div
-              className="launch-road-wake"
-              style={{ width: `calc(${Math.max(15, Math.min(96, roundedPct))}% - 12px)` }}
+              className="launch-road-progress"
+              style={{ width: `${Math.max(8, Math.min(100, roundedPct))}%` }}
             />
+          </div>
+
+          {/* Photorealistic Sports Sedan Rig Driving Along the Asphalt */}
+          <div
+            className="launch-car-rig"
+            style={{
+              left: `${Math.max(18, Math.min(92, roundedPct))}%`,
+            }}
+          >
+            {/* Soft Volumetric Headlight Pool Illuminating Asphalt Ahead */}
+            <span className="launch-headlight-pool" />
+            {/* Soft Crimson Taillight Reflection on Wet Asphalt Behind */}
+            <span className="launch-taillight-glow" />
+            {/* Soft Elliptical Underbody & Tire Contact Shadow */}
+            <span className="launch-car-shadow" />
+
+            <div className="launch-car-body">
+              <img
+                src="/media/launch-car.webp"
+                alt=""
+                width="440"
+                height="135"
+                className="launch-car-img"
+                decoding="sync"
+                fetchPriority="high"
+              />
+              {/* Real Spinning Photorealistic 5-Spoke Alloy Wheels */}
+              <img
+                src="/media/launch-wheel.webp"
+                alt=""
+                width="96"
+                height="96"
+                className="launch-spin-wheel is-rear"
+                decoding="sync"
+              />
+              <img
+                src="/media/launch-wheel.webp"
+                alt=""
+                width="96"
+                height="96"
+                className="launch-spin-wheel is-front"
+                decoding="sync"
+              />
+            </div>
           </div>
         </div>
       </div>
