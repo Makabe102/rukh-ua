@@ -36,6 +36,7 @@ import {
 } from './utils/youtube';
 import { VideoBackground } from './components/VideoBackground';
 import { BrandLogo } from './components/BrandLogo';
+import { LaunchScreen } from './components/LaunchScreen';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { AccountModal, GoogleLogoSvg } from './components/AccountModal';
 import { BlockedOverlay } from './components/BlockedOverlay';
@@ -141,6 +142,7 @@ export default function App() {
   const [ytInput, setYtInput] = useState('');
   const [ytError, setYtError] = useState('');
   const [ytQualityPickerOpen, setYtQualityPickerOpen] = useState(false);
+  const [bgVideoReady, setBgVideoReady] = useState(false);
   const [cardCopied, setCardCopied] = useState(false);
   const copyTimerRef = useRef(null);
   const [bgQualityMeta, setBgQualityMeta] = useState({
@@ -180,6 +182,10 @@ export default function App() {
       current: patch.current !== undefined ? patch.current : prev.current,
       available: patch.available !== undefined ? patch.available : prev.available,
     }));
+  }, []);
+
+  const handleBgPlaybackReady = useCallback(() => {
+    setBgVideoReady(true);
   }, []);
 
   const openYoutubeQualityPicker = useCallback(() => {
@@ -502,7 +508,15 @@ export default function App() {
       }`}
       style={quizRootVars}
     >
-      {/* Adaptive Background: Local Road Video / Custom YouTube Video / 3D Highway WebGL */}
+      {/* Precision Automotive Ignition Splash Screen (masks data load & YouTube buffering/HUD) */}
+      <LaunchScreen
+        dataReady={!loading}
+        bgMode={state.settings.bgMode || 'video'}
+        bgReady={bgVideoReady}
+        theme={resolvedTheme}
+      />
+
+      {/* Adaptive Background: Default Kyiv 4K / Custom YouTube Video / 3D Highway WebGL */}
       {state.settings.bgMode === 'video' ? (
         <VideoBackground
           theme={resolvedTheme}
@@ -515,6 +529,7 @@ export default function App() {
           ytPickerOpen={ytQualityPickerOpen}
           onCloseYtPicker={() => setYtQualityPickerOpen(false)}
           onQualityReport={handleBgQualityReport}
+          onPlaybackReady={handleBgPlaybackReady}
         />
       ) : state.settings.bgMode === '3d' ? (
         <Suspense fallback={<div className="scene3d-fallback" aria-hidden="true" />}>

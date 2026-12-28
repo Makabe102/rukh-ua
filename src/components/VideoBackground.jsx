@@ -3,8 +3,6 @@ import { Check, Settings } from 'lucide-react';
 import {
   DEFAULT_YOUTUBE_BG,
   buildYoutubeEmbedUrl,
-  buildYoutubeThumbUrl,
-  buildYoutubeMaxThumbUrl,
   isValidYoutubeId,
   sanitizeVideoQuality,
   formatQualityLabel,
@@ -54,6 +52,7 @@ export const VideoBackground = memo(function VideoBackground({
   ytPickerOpen = false,
   onCloseYtPicker,
   onQualityReport,
+  onPlaybackReady,
 }) {
   const videoRef = useRef(null);
   const iframeRef = useRef(null);
@@ -66,12 +65,13 @@ export const VideoBackground = memo(function VideoBackground({
   const localTimeRef = useRef(0);
   const onQualityReportRef = useRef(onQualityReport);
   onQualityReportRef.current = onQualityReport;
+  const onPlaybackReadyRef = useRef(onPlaybackReady);
+  onPlaybackReadyRef.current = onPlaybackReady;
 
   const [stillOnly] = useState(shouldUseStillBackdrop);
   const [mobile] = useState(isMobileViewport);
   const [readyToShow, setReadyToShow] = useState(stillOnly);
   const [ytCurtainHidden, setYtCurtainHidden] = useState(false);
-  const [useFallbackThumb, setUseFallbackThumb] = useState(false);
   const [liveYtQuality, setLiveYtQuality] = useState(null);
 
   const safeQuality = sanitizeVideoQuality(quality);
@@ -98,10 +98,12 @@ export const VideoBackground = memo(function VideoBackground({
     [hasCustomYoutube, videoId, baseStartSec]
   );
 
-  const youtubeCurtainSrc = useMemo(() => {
-    if (!hasCustomYoutube) return null;
-    return useFallbackThumb ? buildYoutubeThumbUrl(videoId) : buildYoutubeMaxThumbUrl(videoId);
-  }, [hasCustomYoutube, videoId, useFallbackThumb]);
+  // Notify LaunchScreen once live video curtain clears (or immediately in still-only mode)
+  useEffect(() => {
+    if (stillOnly || ytCurtainHidden) {
+      onPlaybackReadyRef.current?.();
+    }
+  }, [stillOnly, ytCurtainHidden]);
 
   const sendYtCommand = useCallback((func, args = []) => {
     try {
@@ -173,7 +175,6 @@ export const VideoBackground = memo(function VideoBackground({
     ytDurationRef.current = 0;
     ytLoopLockRef.current = 0;
     setYtCurtainHidden(false);
-    setUseFallbackThumb(false);
     setLiveYtQuality(null);
 
     if (!hasCustomYoutube || stillOnly) return;
@@ -187,7 +188,7 @@ export const VideoBackground = memo(function VideoBackground({
     ytFallbackTimerRef.current = setTimeout(() => {
       ytFallbackTimerRef.current = null;
       setYtCurtainHidden(true);
-    }, 5200);
+    }, 4600);
 
     return () => {
       clearTimeout(ytRevealTimerRef.current);
@@ -260,7 +261,7 @@ export const VideoBackground = memo(function VideoBackground({
             clearTimeout(ytFallbackTimerRef.current);
             ytFallbackTimerRef.current = null;
             setYtCurtainHidden(true);
-          }, 3400);
+          }, 3100);
         }
 
         // Seamless loop at custom endSec (e.g. 21:00 = 1260s -> back to 02:00 = 120s)
@@ -434,7 +435,7 @@ export const VideoBackground = memo(function VideoBackground({
       <div className="video-bg-media">
         {stillOnly ? (
           <img
-            src={youtubeCurtainSrc || POSTER_SRC}
+            src={POSTER_SRC}
             alt=""
             className="video-bg-video"
             decoding="async"
@@ -447,26 +448,16 @@ export const VideoBackground = memo(function VideoBackground({
               key={youtubeEmbedUrl}
               className="video-bg-iframe"
               src={youtubeEmbedUrl}
-              title="Власне фонове відео YouTube"
+              title="Фонове відео YouTube"
               allow="autoplay; encrypted-media; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin"
               tabIndex={pickerActive ? 0 : -1}
               onLoad={handleYoutubeIframeLoad}
             />
-            {youtubeCurtainSrc && !pickerActive && (
-              <img
-                src={youtubeCurtainSrc}
-                alt=""
+            {!pickerActive && (
+              <div
                 className={`video-bg-yt-curtain ${ytCurtainHidden ? 'is-hidden' : ''}`}
-                decoding="async"
-                onError={() => {
-                  if (!useFallbackThumb) setUseFallbackThumb(true);
-                }}
-                onLoad={(e) => {
-                  if (!useFallbackThumb && e.currentTarget.naturalWidth <= 120) {
-                    setUseFallbackThumb(true);
-                  }
-                }}
+                aria-hidden="true"
               />
             )}
           </>
