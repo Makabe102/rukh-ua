@@ -17,9 +17,24 @@ import {
   Check,
   X,
   ChevronRight,
+  Motorbike,
+  Car,
+  Truck,
+  Bus,
+  Caravan,
+  TramFront,
 } from 'lucide-react';
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
 import { GoogleLogoSvg } from './AccountModal';
+
+const SHEET_CATEGORY_ICONS = {
+  A: Motorbike,
+  B: Car,
+  C: Truck,
+  D: Bus,
+  E: Caravan,
+  T: TramFront,
+};
 
 export function MobileBottomBar({
   view,
@@ -154,10 +169,7 @@ export function MobileBottomBar({
           <div className="m-sheet-panel">
             <div className="m-sheet-handle" aria-hidden="true" />
             <div className="m-sheet-header">
-              <div>
-                <span className="m-sheet-eyebrow font-mono">ІНСТРУМЕНТИ РУХ</span>
-                <h2 className="m-sheet-title">Розділи та тренажери</h2>
-              </div>
+              <h2 className="m-sheet-title">Розділи та тренажери</h2>
               <button
                 type="button"
                 className="m-sheet-close"
@@ -362,10 +374,7 @@ export function MobileBottomBar({
           <div className="m-sheet-panel">
             <div className="m-sheet-handle" aria-hidden="true" />
             <div className="m-sheet-header">
-              <div>
-                <span className="m-sheet-eyebrow font-mono">КАТЕГОРІЯ ГСЦ МВС</span>
-                <h2 className="m-sheet-title">Оберіть категорію</h2>
-              </div>
+              <h2 className="m-sheet-title">Оберіть категорію</h2>
               <button
                 type="button"
                 className="m-sheet-close"
@@ -379,6 +388,7 @@ export function MobileBottomBar({
             <div className="m-cat-sheet-list">
               {DRIVING_CATEGORIES.map((cat) => {
                 const active = cat.id === category;
+                const CatIcon = SHEET_CATEGORY_ICONS[cat.id] || Car;
                 return (
                   <button
                     key={cat.id}
@@ -389,11 +399,14 @@ export function MobileBottomBar({
                       closeAll();
                     }}
                   >
-                    <div className="m-cat-sheet-code font-mono">{cat.code}</div>
+                    <div className="m-cat-sheet-code font-mono">
+                      <CatIcon size={15} aria-hidden="true" />
+                      <span>{cat.code}</span>
+                    </div>
                     <div className="m-cat-sheet-info">
                       <strong>{cat.name}</strong>
                       <span>
-                        {cat.fullName.replace(/^Категорія[^—]+—\s*/, '')} · {cat.age}
+                        {cat.fullName.replace(/^Категорі[яї][^—]+—\s*/, '')} · {cat.age}
                       </span>
                     </div>
                     {active && <Check size={18} className="m-cat-sheet-check" aria-hidden="true" />}

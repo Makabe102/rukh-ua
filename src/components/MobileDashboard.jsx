@@ -12,7 +12,6 @@ import {
   Award,
   Infinity as InfinityIcon,
   Search,
-  BarChart3,
   ChevronRight,
   Motorbike,
   Car,
@@ -20,7 +19,6 @@ import {
   Bus,
   Caravan,
   TramFront,
-  CheckCircle2,
 } from 'lucide-react';
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
 
@@ -51,6 +49,7 @@ export function MobileDashboard({
   onNavigate,
 }) {
   const activeCat = DRIVING_CATEGORIES.find((c) => c.id === category) || DRIVING_CATEGORIES[0];
+  const catCleanSubtitle = activeCat.fullName.replace(/^Категорі[яї][^—]+—\s*/, '');
 
   const readinessLabel =
     telemetry.readinessPct >= 100
@@ -63,27 +62,22 @@ export function MobileDashboard({
       ? 'Набір темпу'
       : 'Старт підготовки';
 
-  const catCleanSubtitle = activeCat.fullName.replace(/^Категорія[^—]+—\s*/, '');
-
-  // Elevated 68×68 dual-gradient SVG readiness ring
-  const ringSize = 68;
-  const ringR = 27;
-  const ringCirc = 2 * Math.PI * ringR;
-  const ringProgress =
-    telemetry.readinessPct > 0 ? Math.max(telemetry.readinessPct, 3) : 0;
-  const ringOffset = ringCirc * (1 - ringProgress / 100);
-
   const masteredPct =
     telemetry.total > 0 ? Math.min(100, Math.round((telemetry.mastered / telemetry.total) * 100)) : 0;
+  const examPasses = Math.min(3, telemetry.examPassStreak || 0);
 
   return (
     <div className="m-home mobile-only">
-      {/* 1. Compact Native App Top Stage: Status Row + Personal Greeting + Vehicle Category Strip */}
+      {/* 1. Compact Editorial Greeting + Single-Row Vehicle Category Strip */}
       <section className="m-hero-stage" aria-label="Головний екран ПДР">
-        <div className="m-hero-toprow">
-          <div className="m-live-chip font-mono">
-            <span className="m-live-dot" aria-hidden="true" />
-            <span>ГСЦ 2025 · {totalBankCount.toLocaleString('uk-UA')} пит.</span>
+        <div className="m-hero-head-row">
+          <div className="m-hero-heading-block">
+            <h1 className="m-hero-title" tabIndex={-1} id="m-view-heading">
+              {profile?.firstName ? `Привіт, ${profile.firstName}` : 'Склади іспит ПДР'}
+            </h1>
+            <p className="m-hero-sub">
+              {activeCat.code} · {catCleanSubtitle} · {telemetry.total.toLocaleString('uk-UA')} пит.
+            </p>
           </div>
 
           <div
@@ -96,24 +90,6 @@ export function MobileDashboard({
           </div>
         </div>
 
-        <div className="m-hero-heading-block">
-          <h1 className="m-hero-title" tabIndex={-1} id="m-view-heading">
-            {profile?.firstName ? (
-              <>
-                Привіт, <span className="m-accent-gold">{profile.firstName}</span>
-              </>
-            ) : (
-              <>
-                Склади іспит <span className="m-accent-gold">ПДР</span>
-              </>
-            )}
-          </h1>
-          <p className="m-hero-sub">
-            {activeCat.code} · {catCleanSubtitle} · {telemetry.total} пит.
-          </p>
-        </div>
-
-        {/* Single-Row Tactile Vehicle Category Pills */}
         <div className="m-cat-strip" role="tablist" aria-label="Категорія ПДР">
           {DRIVING_CATEGORIES.map((cat) => {
             const active = cat.id === category;
@@ -136,93 +112,117 @@ export function MobileDashboard({
         </div>
       </section>
 
-      {/* 2. Flagship Cockpit Card: Dual-Gradient Readiness Ring + 80/20 Split Telemetry + Solar CTA */}
+      {/* 2. Precision Mobile Driver Instrument Cluster (Zero nested boxes, zero eyebrow clutter) */}
       <section className="m-cockpit-card" aria-label="Статус підготовки та швидкий старт">
         <button
           type="button"
-          className="m-readiness-row"
+          className="m-gauge-trigger"
           onClick={() => onNavigate('analytics')}
           aria-label="Детальна аналітика готовності"
         >
-          <div className="m-ring-wrap">
-            <svg width={ringSize} height={ringSize} viewBox="0 0 68 68" aria-hidden="true">
-              <defs>
-                <linearGradient id="m-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor={telemetry.readinessPct >= 100 ? '#6ee7b7' : '#fde047'} />
-                  <stop offset="55%" stopColor={telemetry.readinessPct >= 100 ? '#34d399' : '#f59e0b'} />
-                  <stop offset="100%" stopColor={telemetry.readinessPct >= 100 ? '#10b981' : '#ea580c'} />
-                </linearGradient>
-              </defs>
-              <circle
-                className="m-ring-track"
-                cx="34"
-                cy="34"
-                r={ringR}
-                strokeWidth="5.5"
-                fill="none"
-              />
-              <circle
-                className="m-ring-fill"
-                cx="34"
-                cy="34"
-                r={ringR}
-                stroke="url(#m-ring-grad)"
-                strokeWidth="5.5"
-                fill="none"
-                strokeLinecap="round"
-                strokeDasharray={ringCirc}
-                strokeDashoffset={ringOffset}
-                transform="rotate(-90 34 34)"
-              />
-            </svg>
-            <span className="m-ring-pct font-mono">{telemetry.readinessDisplay}</span>
-          </div>
+          <div className="m-gauge-top">
+            <div className="m-gauge-readout">
+              <span className="m-gauge-pct font-mono">{telemetry.readinessDisplay}</span>
+              <span className="m-gauge-status">{readinessLabel}</span>
+            </div>
 
-          <div className="m-readiness-info">
-            <span className="m-readiness-eyebrow font-mono">
-              ГОТОВНІСТЬ · {activeCat.code}
-            </span>
-            <div className="m-readiness-status">{readinessLabel}</div>
-
-            <div className="m-tele-pills font-mono">
-              <span className="m-tele-chip">
-                <span className="m-chip-dot is-amber" aria-hidden="true" />
-                База {telemetry.questionsPctDisplay}/80%
-              </span>
-              <span className={`m-tele-chip ${telemetry.examBonusUnlocked ? 'is-unlocked' : ''}`}>
-                {telemetry.examBonusUnlocked ? (
-                  <CheckCircle2 size={11} aria-hidden="true" />
-                ) : (
-                  <span className="m-chip-dot is-muted" aria-hidden="true" />
-                )}
-                Іспити {Math.min(3, telemetry.examPassStreak)}/3
+            <div className="m-gauge-right">
+              <div
+                className="m-lamps-dots"
+                aria-label={`Складено ${examPasses} з 3 іспитів підряд`}
+              >
+                {[1, 2, 3].map((step) => (
+                  <span
+                    key={step}
+                    className={`m-lamp ${
+                      telemetry.examBonusUnlocked || examPasses >= step ? 'is-lit' : ''
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="m-row-chevron-wrap" aria-hidden="true">
+                <ChevronRight size={15} />
               </span>
             </div>
           </div>
 
-          <span className="m-row-chevron-wrap" aria-hidden="true">
-            <ChevronRight size={16} />
-          </span>
+          {/* 80/20 Split Gauge Bar */}
+          <div className="m-gauge-bar" aria-hidden="true">
+            <div
+              className="m-gauge-bar-fill"
+              style={{
+                width: `${
+                  telemetry.questionsPct > 0 ? Math.max(telemetry.questionsPct, 1.5) : 0
+                }%`,
+              }}
+            />
+            {telemetry.examBonusUnlocked && (
+              <div className="m-gauge-bar-bonus" style={{ width: '20%' }} />
+            )}
+            <span className="m-gauge-bar-tick" />
+          </div>
+
+          <div className="m-gauge-formula font-mono">
+            <span>
+              База <strong>{telemetry.questionsPctDisplay}</strong> / 80%
+            </span>
+            <span className={telemetry.examBonusUnlocked ? 'text-emerald' : ''}>
+              Іспити <strong>{examPasses}/3</strong> ({telemetry.examBonusUnlocked ? '+20% ✓' : '+20%'})
+            </span>
+          </div>
         </button>
 
-        {/* Clean Compact Telemetry Strip */}
-        <div className="m-split-meter">
-          <div className="m-split-meta font-mono">
-            <span>
-              <strong>{telemetry.mastered}</strong>/{telemetry.total} вірно
-            </span>
-            <span>Точність {telemetry.accuracyPct}%</span>
+        {/* Clean Hairline-Separated 3-Column Metrics */}
+        <div className="m-metrics-strip">
+          <div className="m-metric-cell">
+            <strong className="font-mono">
+              {telemetry.mastered.toLocaleString('uk-UA')}
+              <small>/{telemetry.total.toLocaleString('uk-UA')}</small>
+            </strong>
+            <span>Зараховано</span>
           </div>
+          <div className="m-metric-cell">
+            <strong className="font-mono">{telemetry.accuracyPct}%</strong>
+            <span>Точність</span>
+          </div>
+          <button
+            type="button"
+            className="m-metric-cell m-metric-btn"
+            onClick={onStartMistakes}
+            disabled={telemetry.mistakes === 0}
+          >
+            <strong className={`font-mono ${telemetry.mistakes > 0 ? 'text-crimson' : ''}`}>
+              {telemetry.mistakes}
+            </strong>
+            <span>Помилки</span>
+          </button>
         </div>
 
-        {/* Signature Solar Gold Primary Exam Launch Button */}
-        <button type="button" className="m-cta-primary" onClick={onStartOfficialExam}>
-          <span className="m-cta-left">
-            <ShieldCheck size={20} strokeWidth={2.4} aria-hidden="true" />
-            <span>Офіційний іспит ГСЦ</span>
-          </span>
-          <span className="m-cta-badge font-mono">20 · 20 хв</span>
-        </button>
+        {/* Signature Matte Forest Pine Exam CTA + Official 20-Q Composition Bar */}
+        <div className="m-exam-launch-group">
+          <button type="button" className="m-cta-primary" onClick={onStartOfficialExam}>
+            <span className="m-cta-left">
+              <ShieldCheck size={20} strokeWidth={2.3} aria-hidden="true" />
+              <span>Офіційний іспит ГСЦ</span>
+            </span>
+            <span className="m-cta-badge font-mono">20 · 20 хв</span>
+          </button>
+
+          <div className="m-exam-blueprint" aria-label="Склад білета: 10 ПДР, 4 Безпека, 4 Будова, 2 Медицина">
+            <div className="m-bp-bar" aria-hidden="true">
+              <span className="bp-seg is-pdr" style={{ flex: 10 }} />
+              <span className="bp-seg is-safety" style={{ flex: 4 }} />
+              <span className="bp-seg is-tech" style={{ flex: 4 }} />
+              <span className="bp-seg is-med" style={{ flex: 2 }} />
+            </div>
+            <div className="m-bp-legend font-mono">
+              <span><i className="bp-dot is-pdr" />10 ПДР</span>
+              <span><i className="bp-dot is-safety" />4 Безпека</span>
+              <span><i className="bp-dot is-tech" />4 Будова</span>
+              <span><i className="bp-dot is-med" />2 Мед</span>
+            </div>
+          </div>
+        </div>
 
         {/* Secondary 2-Column Tactile Actions */}
         <div className="m-cta-duo">
@@ -246,166 +246,160 @@ export function MobileDashboard({
         </div>
       </section>
 
-      {/* 3. Jewel-Like 2×2 Action Bento Grid with Live Micro-Progress */}
+      {/* 3. Mastery Duo (Topics & Marathon with Real Live Progress Bars) */}
       <section className="m-section" aria-labelledby="m-core-heading">
         <div className="m-section-head">
-          <h2 id="m-core-heading">Навчання та інструменти</h2>
+          <h2 id="m-core-heading">Навчання</h2>
           <span className="m-section-sub font-mono">{activeCat.age}</span>
         </div>
 
-        <div className="m-bento-2x2">
+        <div className="m-mastery-duo">
           <button
             type="button"
-            className="m-bento-tile is-glow-cyan"
+            className="m-mastery-tile"
             onClick={() => onNavigate('topics')}
           >
             <div className="m-bento-top">
               <span className="m-tile-ic is-cyan">
-                <BookOpen size={19} strokeWidth={2.2} />
+                <BookOpen size={18} strokeWidth={2.2} />
               </span>
               <span className="m-bento-pill font-mono">{topicCount} тем</span>
             </div>
             <strong>Теми ПДР</strong>
             <span className="m-bento-desc">Розділи та спецблоки</span>
-            <div className="m-bento-bar" aria-hidden="true">
-              <span
-                className="m-bento-bar-fill is-cyan"
-                style={{ width: `${Math.max(telemetry.coveragePct, telemetry.solved > 0 ? 4 : 0)}%` }}
-              />
+            <div className="m-tile-progress">
+              <div className="m-bento-bar" aria-hidden="true">
+                <span
+                  className="m-bento-bar-fill is-cyan"
+                  style={{
+                    width: `${Math.max(telemetry.coveragePct, telemetry.solved > 0 ? 4 : 0)}%`,
+                  }}
+                />
+              </div>
+              <span className="m-tile-pct font-mono">{telemetry.coveragePct}%</span>
             </div>
           </button>
 
-          <button
-            type="button"
-            className="m-bento-tile is-glow-emerald"
-            onClick={onStartMarathon}
-          >
+          <button type="button" className="m-mastery-tile" onClick={onStartMarathon}>
             <div className="m-bento-top">
               <span className="m-tile-ic is-emerald">
-                <InfinityIcon size={19} strokeWidth={2.2} />
+                <InfinityIcon size={18} strokeWidth={2.2} />
               </span>
-              <span className="m-bento-pill font-mono">{telemetry.total}</span>
+              <span className="m-bento-pill font-mono">
+                {telemetry.total.toLocaleString('uk-UA')}
+              </span>
             </div>
             <strong>Марафон</strong>
             <span className="m-bento-desc">Усі питання {activeCat.code} підряд</span>
-            <div className="m-bento-bar" aria-hidden="true">
-              <span
-                className="m-bento-bar-fill is-emerald"
-                style={{ width: `${Math.max(masteredPct, telemetry.mastered > 0 ? 4 : 0)}%` }}
-              />
+            <div className="m-tile-progress">
+              <div className="m-bento-bar" aria-hidden="true">
+                <span
+                  className="m-bento-bar-fill is-emerald"
+                  style={{ width: `${Math.max(masteredPct, telemetry.mastered > 0 ? 4 : 0)}%` }}
+                />
+              </div>
+              <span className="m-tile-pct font-mono">{masteredPct}%</span>
             </div>
-          </button>
-
-          <button
-            type="button"
-            className="m-bento-tile is-glow-amber"
-            onClick={() => onNavigate('regulator')}
-          >
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-amber">
-                <Compass size={19} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">п. 8.8</span>
-            </div>
-            <strong>Регулювальник</strong>
-            <span className="m-bento-desc">Офіційні фото ГСЦ + тест</span>
-          </button>
-
-          <button
-            type="button"
-            className="m-bento-tile is-glow-violet"
-            onClick={() => onNavigate('cheatsheet')}
-          >
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-violet">
-                <FileText size={19} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">5 хв</span>
-            </div>
-            <strong>Шпаргалка</strong>
-            <span className="m-bento-desc">Швидкості, метри, штрафи</span>
           </button>
         </div>
       </section>
 
-      {/* 4. Horizontal Swipeable Carousel for Extra Modes */}
-      <section className="m-section" aria-labelledby="m-extra-heading">
+      {/* 4. Unified Hairline Tools & Modes Ledger (Vertical thumb ergonomics, zero awkward swipe) */}
+      <section className="m-section" aria-labelledby="m-tools-heading">
         <div className="m-section-head">
-          <h2 id="m-extra-heading">Додаткові режими</h2>
-          <span className="m-section-sub">Свайп →</span>
+          <h2 id="m-tools-heading">Інструменти та режими</h2>
         </div>
 
-        <div className="m-carousel">
-          <button type="button" className="m-carousel-card" onClick={onStartInstructorExam}>
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-amber">
-                <Award size={18} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">30 · 25 хв</span>
-            </div>
-            <strong>Іспит викладача</strong>
-            <span className="m-carousel-desc">
-              Посилений тест на 30 питань із лімітом 2 помилки
+        <div className="m-ledger-card">
+          <button
+            type="button"
+            className="m-ledger-row"
+            onClick={() => onNavigate('regulator')}
+          >
+            <span className="m-ledger-ic is-amber" aria-hidden="true">
+              <Compass size={18} strokeWidth={2.2} />
             </span>
-          </button>
-
-          <button type="button" className="m-carousel-card" onClick={onStartExpress20}>
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-amber">
-                <Zap size={18} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">20 пит.</span>
+            <div className="m-ledger-copy">
+              <strong>Тренажер регулювальника</strong>
+              <span>Офіційні фото ГСЦ, жести та напрямки</span>
             </div>
-            <strong>Експрес-розминка</strong>
-            <span className="m-carousel-desc">
-              20 випадкових питань без таймера та стресу
-            </span>
+            <span className="m-ledger-tag font-mono">п. 8.8</span>
+            <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            className="m-carousel-card"
+            className="m-ledger-row"
+            onClick={() => onNavigate('cheatsheet')}
+          >
+            <span className="m-ledger-ic is-violet" aria-hidden="true">
+              <FileText size={18} strokeWidth={2.2} />
+            </span>
+            <div className="m-ledger-copy">
+              <strong>Шпаргалка «Ключові цифри»</strong>
+              <span>Швидкості, метри, протектор, штрафи</span>
+            </div>
+            <span className="m-ledger-tag font-mono">5 хв</span>
+            <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />
+          </button>
+
+          <button type="button" className="m-ledger-row" onClick={onStartInstructorExam}>
+            <span className="m-ledger-ic is-amber" aria-hidden="true">
+              <Award size={18} strokeWidth={2.2} />
+            </span>
+            <div className="m-ledger-copy">
+              <strong>Іспит викладача</strong>
+              <span>Посилений тест · до 2 помилок</span>
+            </div>
+            <span className="m-ledger-tag font-mono">30 · 25 хв</span>
+            <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />
+          </button>
+
+          <button type="button" className="m-ledger-row" onClick={() => onNavigate('search')}>
+            <span className="m-ledger-ic is-cyan" aria-hidden="true">
+              <Search size={18} strokeWidth={2.2} />
+            </span>
+            <div className="m-ledger-copy">
+              <strong>Пошук по базі PDF</strong>
+              <span>Швидкий пошук за будь-яким словом</span>
+            </div>
+            <span className="m-ledger-tag font-mono">
+              {totalBankCount.toLocaleString('uk-UA')}
+            </span>
+            <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className="m-ledger-row"
             onClick={onStartBookmarks}
             disabled={telemetry.bookmarks === 0}
           >
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-cyan">
-                <Bookmark size={18} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">{telemetry.bookmarks}</span>
-            </div>
-            <strong>Обрані питання</strong>
-            <span className="m-carousel-desc">
-              {telemetry.bookmarks > 0
-                ? 'Ваша добірка складних питань'
-                : 'Зберігайте складні питання в тесті'}
+            <span className="m-ledger-ic is-cyan" aria-hidden="true">
+              <Bookmark size={18} strokeWidth={2.2} />
             </span>
+            <div className="m-ledger-copy">
+              <strong>Обрані питання</strong>
+              <span>
+                {telemetry.bookmarks > 0
+                  ? 'Ваша добірка складних питань'
+                  : 'Зберігайте складні питання у тесті'}
+              </span>
+            </div>
+            <span className="m-ledger-tag font-mono">{telemetry.bookmarks}</span>
+            <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />
           </button>
 
-          <button type="button" className="m-carousel-card" onClick={() => onNavigate('search')}>
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-cyan">
-                <Search size={18} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">{totalBankCount}</span>
-            </div>
-            <strong>Пошук по базі</strong>
-            <span className="m-carousel-desc">
-              Знайдіть будь-яке питання PDF за словом
+          <button type="button" className="m-ledger-row" onClick={onStartExpress20}>
+            <span className="m-ledger-ic is-emerald" aria-hidden="true">
+              <Zap size={18} strokeWidth={2.2} />
             </span>
-          </button>
-
-          <button type="button" className="m-carousel-card" onClick={() => onNavigate('analytics')}>
-            <div className="m-bento-top">
-              <span className="m-tile-ic is-emerald">
-                <BarChart3 size={18} strokeWidth={2.2} />
-              </span>
-              <span className="m-bento-pill font-mono">{telemetry.readinessDisplay}</span>
+            <div className="m-ledger-copy">
+              <strong>Експрес-розминка</strong>
+              <span>20 питань без таймера</span>
             </div>
-            <strong>Детальна аналітика</strong>
-            <span className="m-carousel-desc">
-              Теплова карта слабких тем та історія іспитів
-            </span>
+            <span className="m-ledger-tag font-mono">20 пит.</span>
+            <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />
           </button>
         </div>
       </section>
