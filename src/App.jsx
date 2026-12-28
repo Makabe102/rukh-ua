@@ -1158,7 +1158,7 @@ export default function App() {
                       type="button"
                       className="btn btn-ghost btn-sm yt-bg-reset"
                       onClick={handleResetYoutubeBg}
-                      title="Повернути стандартне відео: Київ 4K (02:00–21:00)"
+                      title="Повернути стандартне відео: Київ 4K (02:40–21:00)"
                     >
                       <RotateCcw size={14} aria-hidden="true" />
                       <span>Скинути</span>
@@ -1166,7 +1166,7 @@ export default function App() {
                   </div>
                 ) : (
                   <p className="yt-bg-hint">
-                    За замовчуванням грає <strong>Kyiv City Drive 4K</strong> (02:00–21:00 по колу).
+                    За замовчуванням грає <strong>Kyiv City Drive 4K</strong> (02:40–21:00 по колу).
                     Можете вставити своє посилання з <strong>youtube.com</strong> або{' '}
                     <strong>youtu.be</strong>.
                   </p>

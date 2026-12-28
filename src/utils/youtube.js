@@ -17,14 +17,14 @@ const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 /**
  * Default built-in background video: Kyiv City Drive POV 4K
- * Loops seamlessly from 02:00 (120s) to 21:00 (1260s) -> back to 02:00.
+ * Loops seamlessly from 02:40 (160s) to 21:00 (1260s) -> back to 02:40.
  */
 export const DEFAULT_YOUTUBE_BG = {
   videoId: 'x4Po5UKQKFo',
-  startSec: 120,
+  startSec: 160,
   endSec: 1260,
   title: 'Kyiv City Drive 4K',
-  url: 'https://www.youtube.com/watch?v=x4Po5UKQKFo&t=120s',
+  url: 'https://www.youtube.com/watch?v=x4Po5UKQKFo&t=160s',
 };
 
 export const VIDEO_QUALITY_OPTIONS = [
