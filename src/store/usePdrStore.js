@@ -15,7 +15,7 @@ const DEFAULT_STATE = {
     theme: 'dark', // 'dark' | 'light' | 'system'
     bgMode: 'video', // 'video' | '3d' | 'off'
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
-    bgQuality: 'auto', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
+    bgQuality: 'hd1080', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
     quizPanelOpacity: 75, // 15..100 (% opacity of quiz panels)
     bgVideoSound: false, // OFF by default on initial load
     bgVideoVolume: 50, // 0..100 (% volume when sound enabled)

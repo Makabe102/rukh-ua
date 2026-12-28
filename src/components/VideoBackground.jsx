@@ -63,6 +63,8 @@ export const VideoBackground = memo(function VideoBackground({
   const ytDurationRef = useRef(0);
   const ytCurrentTimeRef = useRef(0);
   const ytPlayerStateRef = useRef(-1);
+  const ytQualityRef = useRef(null);
+  const ytRevealedRef = useRef(false);
   const ytLoopLockRef = useRef(0);
   const localTimeRef = useRef(0);
   const onQualityReportRef = useRef(onQualityReport);
@@ -208,6 +210,8 @@ export const VideoBackground = memo(function VideoBackground({
     ytHandshakeIntervalRef.current = null;
     ytConnectedRef.current = false;
     ytDurationRef.current = 0;
+    ytQualityRef.current = null;
+    ytRevealedRef.current = false;
     ytLoopLockRef.current = 0;
     setYtCurtainHidden(false);
     setLiveYtQuality(null);
@@ -262,6 +266,9 @@ export const VideoBackground = memo(function VideoBackground({
         } else {
           sendYtCommand('mute');
         }
+        // Best-effort 1080p startup quality hint (YouTube ABR may still adapt to viewport/network)
+        sendYtCommand('setPlaybackQualityRange', ['hd1080', 'hd1080']);
+        sendYtCommand('setPlaybackQuality', ['hd1080']);
         sendYtCommand('playVideo');
         return;
       }
@@ -278,6 +285,15 @@ export const VideoBackground = memo(function VideoBackground({
           ytPlayerStateRef.current = info.playerState;
         }
 
+        const revealCurtain = () => {
+          ytRevealedRef.current = true;
+          clearTimeout(ytRevealTimerRef.current);
+          clearTimeout(ytFallbackTimerRef.current);
+          ytRevealTimerRef.current = null;
+          ytFallbackTimerRef.current = null;
+          setYtCurtainHidden(true);
+        };
+
         if (
           typeof info.playbackQuality === 'string' ||
           Array.isArray(info.availableQualityLevels)
@@ -286,7 +302,20 @@ export const VideoBackground = memo(function VideoBackground({
             typeof info.playbackQuality === 'string' && info.playbackQuality !== 'unknown'
               ? info.playbackQuality
               : undefined;
-          if (cur) setLiveYtQuality(cur);
+          if (cur) {
+            ytQualityRef.current = cur;
+            setLiveYtQuality(cur);
+            // As soon as YouTube ABR hits 1080p+ HD while playing, unveil promptly!
+            if (
+              !ytRevealedRef.current &&
+              !ytControlsLatched &&
+              ytPlayerStateRef.current === 1 &&
+              (HIGH_QUALITY_TIERS.has(cur) || cur === 'hd2160')
+            ) {
+              clearTimeout(ytRevealTimerRef.current);
+              ytRevealTimerRef.current = setTimeout(revealCurtain, 450);
+            }
+          }
           onQualityReportRef.current?.({
             current: cur,
             available:
@@ -297,14 +326,13 @@ export const VideoBackground = memo(function VideoBackground({
           });
         }
 
-        if (info.playerState === 1 && !ytRevealTimerRef.current) {
-          // With controls=0, there is ZERO || pause icon to wait out — reveal swiftly (750ms)!
-          const revealDelay = ytControlsLatched ? 3100 : 750;
-          ytRevealTimerRef.current = setTimeout(() => {
-            clearTimeout(ytFallbackTimerRef.current);
-            ytFallbackTimerRef.current = null;
-            setYtCurtainHidden(true);
-          }, revealDelay);
+        if (info.playerState === 1 && !ytRevealedRef.current && !ytRevealTimerRef.current) {
+          // Give YouTube ABR up to 2.5s behind the LaunchScreen to ramp from 480p/720p up to 1080p HD
+          // (or reveal swiftly in 450ms if already at 1080p+ HD)
+          const curQ = ytQualityRef.current;
+          const alreadyHd = curQ && (HIGH_QUALITY_TIERS.has(curQ) || curQ === 'hd2160');
+          const revealDelay = ytControlsLatched ? 3100 : alreadyHd ? 450 : 2500;
+          ytRevealTimerRef.current = setTimeout(revealCurtain, revealDelay);
         }
 
         // Seamless loop at custom endSec (e.g. 21:00 = 1260s -> back to 02:00 = 120s)

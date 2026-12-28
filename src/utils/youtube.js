@@ -106,6 +106,7 @@ export function buildYoutubeEmbedUrl(videoId, startSec = 0, showControls = false
   const params = new URLSearchParams({
     autoplay: '1',
     mute: '1',
+    vq: 'hd1080',
     controls: showControls ? '1' : '0',
     disablekb: showControls ? '0' : '1',
     rel: '0',
