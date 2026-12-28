@@ -671,7 +671,7 @@
     gap: 0.55rem;
   }
 
-  /* Matte Forest Pine Primary Exam CTA (User-chosen Variant #3, Force-Dark proof!) */
+  /* Luminous Ivory Primary Exam CTA (Exact twin of Desktop Dark Theme CTA, Force-Dark proof!) */
   .m-cta-primary {
     display: flex;
     align-items: center;
@@ -681,35 +681,35 @@
     min-block-size: 54px;
     padding: 0.78rem 1.05rem;
     border-radius: 16px;
-    border: 1px solid rgba(167, 243, 208, 0.24);
-    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
-    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+    color: #07090d;
     font-size: 0.95rem;
     font-weight: 800;
     letter-spacing: -0.01em;
     box-shadow:
-      0 10px 22px -8px rgba(22, 68, 53, 0.58),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      0 14px 30px -10px rgba(0, 0, 0, 0.62),
+      inset 0 1px 0 #ffffff;
     forced-color-adjust: none;
     transition: transform 0.14s var(--ease-out), filter 0.16s;
   }
   .m-cta-primary:active {
     transform: scale(0.98);
-    filter: brightness(0.95);
+    filter: brightness(0.94);
   }
   .m-cta-left {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
-    color: #f8fafc;
+    color: #07090d;
   }
   .m-cta-badge {
     padding: 0.24rem 0.62rem;
     border-radius: 999px;
     font-size: 0.72rem;
     font-weight: 800;
-    background: rgba(255, 255, 255, 0.14);
-    color: #f0fdf4;
+    background: rgba(11, 17, 32, 0.09);
+    color: #0b1120;
   }
 
   /* Light Mode Primary Exam CTA: Deep Obsidian Ink (exact twin of Desktop Light Theme CTA!) */
@@ -1160,7 +1160,7 @@
     color: #0b1120;
   }
 
-  /* Raised Center Official Exam Launch FAB (Dark: Matte Forest Pine · Light: Deep Obsidian Ink) */
+  /* Raised Center Official Exam Launch FAB (Dark: Luminous Ivory · Light: Deep Obsidian Ink) */
   .m-dock-exam-btn {
     display: flex;
     flex-direction: column;
@@ -1186,12 +1186,13 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
-    color: #f8fafc;
+    background: linear-gradient(180deg, #ffffff 0%, #e8edf5 100%);
+    color: #07090d;
     border: 3px solid #10141c;
     box-shadow:
-      0 10px 24px -4px rgba(22, 68, 53, 0.72),
-      inset 0 1px 0 rgba(167, 243, 208, 0.32);
+      0 10px 26px -4px rgba(0, 0, 0, 0.72),
+      0 0 18px -4px rgba(255, 255, 255, 0.22),
+      inset 0 1px 0 #ffffff;
     forced-color-adjust: none;
   }
   :root[data-theme="light"] .m-dock-exam-circle {
@@ -1544,9 +1545,9 @@
     font-size: 0.88rem;
   }
   .quiz-footer .btn-primary {
-    background: linear-gradient(135deg, #276e57 0%, #1d5744 58%, #164435 100%);
-    color: #f8fafc;
-    border: 1px solid rgba(167, 243, 208, 0.24);
+    background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
+    color: #07090d;
+    border: 1px solid rgba(255, 255, 255, 0.92);
     forced-color-adjust: none;
   }
   :root[data-theme="light"] .quiz-footer {
