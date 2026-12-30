@@ -296,7 +296,6 @@ export function DashboardView({
             <h2 id="modes-heading" className="section-title-cinema">
               Формати підготовки
             </h2>
-            <span className="section-hint font-mono">Клавіші 1–5 · Enter · ← / →</span>
           </div>
 
           {/* Row A: Flagship TSC Exam Spotlight (1.38fr) + Adaptive Personal Focus Rail (1fr) */}
