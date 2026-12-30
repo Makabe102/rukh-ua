@@ -77,7 +77,7 @@ export function AnalyticsView({
               Аналітика підготовки до іспиту
             </h1>
             <p className="page-desc">
-              Відстежуйте індекс готовності, слабкі розділи та історію офіційних спроб. Прогрес
+              Відстежуйте індекс готовності, слабкі розділи та історію тренувальних спроб. Прогрес
               автоматично синхронізується з вашим Google-акаунтом на всіх пристроях.
             </p>
           </div>
@@ -135,7 +135,7 @@ export function AnalyticsView({
           <span className="kpi-sub">
             {telemetry.examBonusUnlocked
               ? 'Бонус +20% активовано!'
-              : `Складіть ще ${3 - Math.min(3, telemetry.examPassStreak)} офіційні іспити ${activeCat.code} підряд`}
+              : `Складіть ще ${3 - Math.min(3, telemetry.examPassStreak)} симулятори іспиту ${activeCat.code} підряд`}
           </span>
         </div>
         <div className="kpi-card glass-panel">
@@ -158,7 +158,7 @@ export function AnalyticsView({
         </div>
         {examHistory.length === 0 ? (
           <p className="empty-inline">
-            Поки що немає завершених іспитів. Запустіть «Офіційний іспит ГСЦ» з головної панелі!
+            Поки що немає завершених іспитів. Запустіть «Іспит як у ГСЦ» з головної панелі!
           </p>
         ) : (
           <div className="table-scroll">
@@ -186,7 +186,7 @@ export function AnalyticsView({
                     </td>
                     <td>
                       {ex.mode === 'exam'
-                        ? 'Офіційний іспит'
+                        ? 'Симулятор іспиту'
                         : ex.mode === 'instructor'
                         ? 'Іспит викладача'
                         : 'Тренування'}

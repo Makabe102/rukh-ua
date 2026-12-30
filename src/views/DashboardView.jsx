@@ -104,7 +104,7 @@ export function DashboardView({
             </h1>
 
             <p className="stage-lead hero-choreo-support">
-              Актуальна офіційна база ГСЦ МВС на 2027 рік — оригінальні ілюстрації, реалістичний
+              Актуальна база питань ГСЦ МВС (наказ № 225) — оригінальні ілюстрації, реалістичний
               симулятор іспиту та інтерактивний тренажер регулювальника.
             </p>
 
@@ -115,7 +115,7 @@ export function DashboardView({
                 onClick={onStartOfficialExam}
               >
                 <ShieldCheck size={19} aria-hidden="true" />
-                <span>Офіційний іспит ГСЦ</span>
+                <span>Іспит як у ГСЦ</span>
                 <span className="btn-hero-tag font-mono">20 · 20 хв</span>
               </button>
 
@@ -213,7 +213,7 @@ export function DashboardView({
 
                 <div
                   className="cockpit-dial-row font-mono"
-                  title={`Складіть офіційний іспит 3 рази підряд для +20% готовності (зараз ${examPasses}/3)`}
+                  title={`Складіть симулятор іспиту 3 рази підряд для +20% готовності (зараз ${examPasses}/3)`}
                 >
                   <span>3 іспити</span>
                   <div className="cockpit-lamps-dots" aria-label={`Складено ${examPasses} з 3 іспитів підряд`}>
@@ -307,10 +307,10 @@ export function DashboardView({
                     <ShieldCheck size={21} />
                   </span>
                   <div>
-                    <h3>Офіційний симулятор іспиту ТСЦ МВС</h3>
+                    <h3>Симулятор іспиту за правилами ГСЦ</h3>
                     <p>
-                      Точна структура екзамену категорії {activeCat.code} з офіційним таймером і
-                      суворим лімітом помилок.
+                      Точна структура екзамену категорії {activeCat.code} з таймером і суворим
+                      лімітом помилок.
                     </p>
                   </div>
                 </div>
@@ -570,7 +570,7 @@ export function DashboardView({
               </div>
               <h3>Миттєвий пошук по базі</h3>
               <p>
-                Знайдіть будь-яке питання з офіційного PDF за ключовим словом і запустіть цільове
+                Знайдіть будь-яке питання з бази ГСЦ МВС за ключовим словом і запустіть цільове
                 тренування лише за знайденими.
               </p>
               <span className="workbench-cta">

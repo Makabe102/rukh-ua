@@ -293,7 +293,29 @@ export function AccountModal({
           )}
 
           <p className="account-footnote">
-            Без спаму і паролів — використовується лише ваше ім’я, аватар і пошта Google для
+            Продовжуючи вхід, ви погоджуєтеся з{' '}
+            <a
+              href="/terms"
+              className="legal-inline-link"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateLegal?.('terms');
+              }}
+            >
+              Умовами користування
+            </a>{' '}
+            та{' '}
+            <a
+              href="/privacy"
+              className="legal-inline-link"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateLegal?.('privacy');
+              }}
+            >
+              Політикою конфіденційності
+            </a>
+            . Без спаму і паролів — використовується лише ваше ім’я, аватар і пошта Google для
             прив’язки результатів ПДР.
           </p>
         </div>

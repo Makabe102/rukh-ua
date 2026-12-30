@@ -22,10 +22,6 @@ import {
   Volume1,
   Volume2,
   VolumeX,
-  Coffee,
-  Copy,
-  Check,
-  ExternalLink,
 } from 'lucide-react';
 import {
   parseYoutubeUrl,
@@ -107,10 +103,6 @@ const NAV_ITEMS = [
   { id: 'analytics', label: 'Аналітика', icon: BarChart3 },
 ];
 
-const SUPPORT_PRIVAT_URL = 'https://www.privat24.ua/send/ldh1w';
-const SUPPORT_CARD_RAW = '5168752186324045';
-const SUPPORT_CARD_DISPLAY = '5168 7521 8632 4045';
-
 export default function App() {
   const {
     user,
@@ -170,38 +162,11 @@ export default function App() {
   const [ytError, setYtError] = useState('');
   const [ytQualityPickerOpen, setYtQualityPickerOpen] = useState(false);
   const [bgVideoReady, setBgVideoReady] = useState(false);
-  const [cardCopied, setCardCopied] = useState(false);
-  const copyTimerRef = useRef(null);
   const [bgQualityMeta, setBgQualityMeta] = useState({
     current: null,
     available: null,
     source: 'local',
   });
-
-  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
-
-  const handleCopySupportCard = useCallback(async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(SUPPORT_CARD_RAW);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = SUPPORT_CARD_RAW;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      setCardCopied(true);
-      clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCardCopied(false), 2200);
-    } catch {
-      // Ignore clipboard permission errors cleanly
-    }
-  }, []);
 
   const handleBgQualityReport = useCallback((patch) => {
     setBgQualityMeta((prev) => ({
@@ -458,7 +423,7 @@ export default function App() {
     const qs = buildOfficialExam(questions, state.category, 20);
     launchSession({
       mode: 'exam',
-      title: `Офіційний іспит ГСЦ · ${activeCat.code}`,
+      title: `Симулятор іспиту · ${activeCat.code}`,
       category: state.category,
       questions: qs,
       timeLimitSec: 20 * 60,
@@ -1026,116 +991,68 @@ export default function App() {
         />
       )}
 
-      {/* Official Attribution & Developer Coffee Support Footer */}
-      {view !== 'quiz' && (
-        <footer className="site-footer">
-          <div className="footer-support-wrap">
-            <div className="footer-support-card">
-              <div className="footer-support-info">
-                <span className="footer-support-icon" aria-hidden="true">
-                  <Coffee size={19} strokeWidth={2.2} />
-                </span>
-                <div className="footer-support-copy">
-                  <strong>На каву розробнику</strong>
-                  <span>
-                    РУХ ПДР безкоштовний і без реклами. Якщо тренажер допоміг у підготовці —
-                    можна підтримати проєкт
-                  </span>
-                </div>
-              </div>
+      {/* Legal Disclaimer & Attribution Footer (visible across all views) */}
+      <footer className={`site-footer ${view === 'quiz' ? 'is-quiz-compact' : ''}`}>
+        <div className="footer-legal-block">
+          <p className="footer-disclaimer">
+            РУХ ПДР — незалежний навчальний сервіс, не пов’язаний із МВС чи ГСЦ МВС України.
+            Джерело питань:{' '}
+            <a
+              href="https://hsc.gov.ua"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-legal-ext"
+            >
+              hsc.gov.ua
+            </a>{' '}
+            (відкриті матеріали ГСЦ МВС, наказ № 225 від 29.10.2025).
+          </p>
 
-              <div className="footer-support-actions">
-                <a
-                  href={SUPPORT_PRIVAT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="footer-privat-btn"
-                >
-                  <Coffee size={16} strokeWidth={2.2} aria-hidden="true" />
-                  <span>Приват24 · На каву</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-
-                <button
-                  type="button"
-                  className={`footer-card-copy-btn ${cardCopied ? 'is-copied' : ''}`}
-                  onClick={handleCopySupportCard}
-                  aria-label="Скопіювати номер картки ПриватБанку"
-                  title="Натисніть, щоб скопіювати номер картки"
-                >
-                  <span className="font-mono">
-                    {cardCopied ? 'Картку скопійовано!' : SUPPORT_CARD_DISPLAY}
-                  </span>
-                  {cardCopied ? (
-                    <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-                  ) : (
-                    <Copy size={14} aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="footer-legal-block">
-            <p className="footer-disclaimer">
-              Незалежний навчальний сервіс для підготовки до теоретичного іспиту з ПДР. Не є
-              офіційним ресурсом МВС чи ГСЦ МВС України. Тестові питання використані з відкритих
-              офіційних матеріалів ГСЦ МВС України (
+          <div className="footer-legal-bar">
+            <nav className="footer-legal-links" aria-label="Юридична інформація">
               <a
-                href="https://hsc.gov.ua"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-legal-ext"
+                href="/terms"
+                className={`footer-legal-link ${view === 'terms' ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('terms');
+                }}
               >
-                hsc.gov.ua
+                Умови користування
               </a>
-              , наказ № 225 від 29.10.2025).
-            </p>
+              <a
+                href="/privacy"
+                className={`footer-legal-link ${view === 'privacy' ? 'is-active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('privacy');
+                }}
+              >
+                Політика конфіденційності
+              </a>
+              <button
+                type="button"
+                className="footer-legal-link footer-cookie-btn"
+                onClick={() => setCookieModalOpen(true)}
+              >
+                Налаштування cookies
+              </button>
+            </nav>
 
-            <div className="footer-legal-bar">
-              <nav className="footer-legal-links" aria-label="Юридична інформація">
-                <a
-                  href="/terms"
-                  className={`footer-legal-link ${view === 'terms' ? 'is-active' : ''}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo('terms');
-                  }}
-                >
-                  Умови користування
+            <div className="footer-contact-meta">
+              <span>Контакти: </span>
+              {isConfiguredEmail(LEGAL_CONTACT_EMAIL) ? (
+                <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="footer-legal-link font-mono">
+                  {LEGAL_CONTACT_EMAIL}
                 </a>
-                <a
-                  href="/privacy"
-                  className={`footer-legal-link ${view === 'privacy' ? 'is-active' : ''}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigateTo('privacy');
-                  }}
-                >
-                  Політика конфіденційності
-                </a>
-                <button
-                  type="button"
-                  className="footer-legal-link footer-cookie-btn"
-                  onClick={() => setCookieModalOpen(true)}
-                >
-                  Налаштування cookies
-                </button>
-              </nav>
-
-              <div className="footer-contact-meta">
-                <span>Контакти: </span>
-                {isConfiguredEmail(LEGAL_CONTACT_EMAIL) ? (
-                  <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="footer-legal-link font-mono">
-                    {LEGAL_CONTACT_EMAIL}
-                  </a>
-                ) : (
-                  <span className="font-mono">{LEGAL_CONTACT_EMAIL}</span>
-                )}
-              </div>
+              ) : (
+                <span className="font-mono">{LEGAL_CONTACT_EMAIL}</span>
+              )}
             </div>
           </div>
+        </div>
 
+        {view !== 'quiz' && (
           <div className="footer-inner">
             <span>
               <strong>РУХ ПДР</strong> · 2 332 питання, 65 розділів, 1 168 ілюстрацій (актуально на
@@ -1143,8 +1060,8 @@ export default function App() {
             </span>
             <span className="font-mono">Усі категорії: A1/A · B1/B · C1/C · D1/D · BE/CE/DE · T</span>
           </div>
-        </footer>
-      )}
+        )}
+      </footer>
 
       {/* GDPR / Ukraine Cookie Consent Banner & Preferences Modal */}
       <CookieConsent
@@ -1298,8 +1215,8 @@ export default function App() {
 
               <label className="setting-toggle" htmlFor="setting-strict">
                 <div>
-                  <strong>Суворий режим ТСЦ МВС</strong>
-                  <span>Автоматично зупиняти офіційний іспит після 3-ї помилки</span>
+                  <strong>Суворий режим іспиту</strong>
+                  <span>Автоматично зупиняти симулятор іспиту після 3-ї помилки</span>
                 </div>
                 <input
                   id="setting-strict"

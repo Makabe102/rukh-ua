@@ -122,7 +122,7 @@ export function MobileBottomBar({
                 closeAll();
                 onStartOfficialExam();
               }}
-              aria-label="Швидкий запуск офіційного іспиту ГСЦ"
+              aria-label="Швидкий запуск симулятора іспиту як у ГСЦ"
             >
               <span className="m-dock-exam-circle">
                 <ShieldCheck size={22} strokeWidth={2.4} aria-hidden="true" />
@@ -238,7 +238,7 @@ export function MobileBottomBar({
                   <Compass size={20} />
                 </span>
                 <strong>Регулювальник</strong>
-                <span>Офіційні ілюстрації ГСЦ</span>
+                <span>Ілюстрації бази ГСЦ</span>
               </button>
 
               <button

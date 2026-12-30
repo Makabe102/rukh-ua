@@ -4587,115 +4587,16 @@ dialog::backdrop {
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
 }
-.footer-support-wrap {
-  max-inline-size: var(--max-width);
-  margin-inline: auto;
-  padding: 1.15rem clamp(1rem, 2.8vw, 2rem) 0.25rem;
+.site-footer.is-quiz-compact {
+  margin-top: 1.5rem;
 }
-.footer-support-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.9rem 1.25rem;
-  padding: 0.95rem 1.15rem;
-  border-radius: 18px;
-  border: 1px solid color-mix(in oklab, var(--signal-emerald) 26%, var(--border-subtle));
-  background: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--signal-emerald) 9%, var(--bg-surface-solid)) 0%,
-    color-mix(in oklab, var(--signal-amber) 7%, var(--bg-surface-solid)) 100%
-  );
-  box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.55);
+.site-footer.is-quiz-compact .footer-legal-block {
+  padding-top: 0.72rem;
+  padding-bottom: 0.78rem;
+  gap: 0.42rem;
 }
-.footer-support-info {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  min-inline-size: 0;
-  flex: 1 1 280px;
-}
-.footer-support-icon {
-  inline-size: 40px;
-  block-size: 40px;
-  border-radius: 12px;
-  flex-shrink: 0;
-  display: inline-grid;
-  place-items: center;
-  background: color-mix(in oklab, var(--signal-amber) 18%, transparent);
-  border: 1px solid color-mix(in oklab, var(--signal-amber) 36%, transparent);
-  color: var(--signal-amber);
-}
-.footer-support-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.16rem;
-  min-inline-size: 0;
-}
-.footer-support-copy strong {
-  font-size: 0.92rem;
-  font-weight: 800;
-  color: var(--ink-primary);
-  letter-spacing: -0.01em;
-}
-.footer-support-copy span {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--ink-secondary);
-}
-.footer-support-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-.footer-privat-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.48rem;
-  padding: 0.62rem 1.05rem;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #2b8a44 0%, #1c6632 100%);
-  border: 1px solid rgba(110, 231, 183, 0.36);
-  color: #ffffff;
-  font-size: 0.83rem;
-  font-weight: 800;
-  text-decoration: none;
-  white-space: nowrap;
-  forced-color-adjust: none;
-  box-shadow: 0 8px 20px -10px rgba(34, 197, 94, 0.55);
-  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
-}
-.footer-privat-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-  box-shadow: 0 12px 24px -10px rgba(34, 197, 94, 0.68);
-}
-.footer-card-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.48rem;
-  padding: 0.62rem 0.92rem;
-  border-radius: 12px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-strong);
-  color: var(--ink-primary);
-  font-size: 0.8rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
-}
-.footer-card-copy-btn:hover {
-  border-color: color-mix(in oklab, var(--signal-emerald) 55%, transparent);
-  background: color-mix(in oklab, var(--signal-emerald) 10%, var(--bg-subtle));
-}
-.footer-card-copy-btn.is-copied {
-  border-color: color-mix(in oklab, var(--signal-emerald) 65%, transparent);
-  background: var(--signal-emerald-soft);
-  color: var(--signal-emerald);
+.site-footer.is-quiz-compact .footer-disclaimer {
+  font-size: 0.72rem;
 }
 .footer-inner {
   max-inline-size: var(--max-width);

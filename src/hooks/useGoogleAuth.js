@@ -222,18 +222,10 @@ export function useGoogleAuth() {
     const [rawNonce, hashedNonce] = await generateGoogleNonce();
     rawNonceRef.current = rawNonce;
 
-    const wasSignedOut = (() => {
-      try {
-        return sessionStorage.getItem(SIGNED_OUT_FLAG) === '1';
-      } catch {
-        return false;
-      }
-    })();
-
     window.google.accounts.id.initialize({
       client_id: GOOGLE_CLIENT_ID,
       nonce: hashedNonce,
-      auto_select: !wasSignedOut,
+      auto_select: false,
       cancel_on_tap_outside: true,
       itp_support: true,
       use_fedcm_for_prompt: true,

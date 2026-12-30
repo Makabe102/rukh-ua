@@ -305,8 +305,8 @@ export function QuizView({
               : finishReason === 'timeout'
               ? 'Час вичерпано. Потрібно трохи пришвидшити реакцію.'
               : finishReason === 'max_mistakes'
-              ? `Допущено понад ${maxMistakes} помилки — офіційний іспит зупинено.`
-              : 'Є прогалини, які варто закрити перед ТСЦ МВС.'}
+              ? `Допущено понад ${maxMistakes} помилки — симулятор іспиту зупинено.`
+              : 'Є прогалини, які варто закрити перед іспитом у ТСЦ МВС.'}
           </h1>
 
           <div className="result-metrics">
@@ -623,7 +623,7 @@ export function QuizView({
                 >
                   <img
                     src={src}
-                    alt={`Офіційна ілюстрація до питання ${currentQ.num}`}
+                    alt={`Ілюстрація до питання ${currentQ.num}`}
                     fetchPriority={i === 0 ? 'high' : 'auto'}
                   />
                   <span className="zoom-hint">
@@ -636,7 +636,7 @@ export function QuizView({
               ))}
             </div>
             <div className="media-caption font-mono">
-              Офіційна ілюстрація ГСЦ МВС · Стор. {currentQ.page} PDF
+              Ілюстрація з бази ГСЦ МВС · Стор. {currentQ.page} PDF
             </div>
           </div>
         )}

@@ -66,8 +66,8 @@ export function CommandPalette({
       {
         id: 'act-exam',
         group: 'Швидкі дії',
-        label: 'Офіційний іспит ГСЦ (20 пит. · 20 хв)',
-        hint: 'ТСЦ МВС',
+        label: 'Іспит як у ГСЦ (20 пит. · 20 хв)',
+        hint: 'Симулятор',
         icon: ShieldCheck,
         accent: 'amber',
         run: () => onStartOfficialExam(),

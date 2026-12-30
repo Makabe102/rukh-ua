@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   LEGAL_CONTACT_EMAIL,
+  LEGAL_CONTROLLER_NAME,
   LEGAL_LAST_UPDATED,
   isConfiguredEmail,
 } from '../config/legal';
@@ -145,8 +146,8 @@ export function LegalView({ page = 'terms', onNavigate, onOpenCookieSettings }) 
           <section className="legal-section">
             <h2>3. Авторські права та звернення правовласників (DMCA)</h2>
             <p>
-              Тексти екзаменаційних питань використані з відкритих офіційних матеріалів Головного
-              сервісного центру МВС України (
+              Тексти та оригінальні ілюстрації екзаменаційних питань використані з відкритих
+              офіційних матеріалів Головного сервісного центру МВС України (
               <a
                 href="https://hsc.gov.ua"
                 target="_blank"
@@ -203,12 +204,10 @@ export function LegalView({ page = 'terms', onNavigate, onOpenCookieSettings }) 
           </section>
 
           <section className="legal-section">
-            <h2>5. Безоплатний доступ та добровільна підтримка</h2>
+            <h2>5. Безоплатний та некомерційний доступ</h2>
             <p>
-              Увесь функціонал тренажера РУХ ПДР надається безоплатно та без платних підписок.
-              Кнопка «На каву розробнику» у нижній частині сайту є виключно добровільною
-              безвідплатною підтримкою проєкту, не є договором купівлі-продажу чи платною підпискою
-              та не надає жодних платних привілеїв.
+              Увесь функціонал тренажера РУХ ПДР надається повністю безоплатно, без платних
+              підписок, прихованих платежів і комерційної монетизації.
             </p>
           </section>
 
@@ -231,6 +230,10 @@ export function LegalView({ page = 'terms', onNavigate, onOpenCookieSettings }) 
               користувачів відповідно до{' '}
               <strong>Закону України «Про захист персональних даних» № 2297-VI</strong> та базових
               вимог <strong>Загального регламенту про захист даних ЄС (GDPR, 2016/679)</strong>.
+            </p>
+            <p>
+              Володільцем персональних даних є фізична особа — розробник проєкту РУХ ПДР{' '}
+              <strong>{LEGAL_CONTROLLER_NAME}</strong>, контактний email: <ContactEmailInline />.
             </p>
           </section>
 
@@ -329,13 +332,6 @@ export function LegalView({ page = 'terms', onNavigate, onOpenCookieSettings }) 
                     </td>
                     <td>Фонове відео (активується лише за вибором користувача)</td>
                     <td>ID відео, технічні параметри відтворення у privacy-enhanced режимі</td>
-                  </tr>
-                  <tr>
-                    <td>
-                      <strong>АТ КБ «ПриватБанк»</strong>
-                    </td>
-                    <td>Зовнішнє посилання добровільної підтримки (нова вкладка)</td>
-                    <td>Сайт не збирає та не обробляє жодних платіжних чи карткових даних</td>
                   </tr>
                 </tbody>
               </table>
@@ -444,10 +440,14 @@ export function LegalView({ page = 'terms', onNavigate, onOpenCookieSettings }) 
 
           <section className="legal-section">
             <h2>7. Контакти з питань конфіденційності</h2>
+            <p>
+              Володільцем персональних даних є фізична особа — розробник проєкту РУХ ПДР{' '}
+              <strong>{LEGAL_CONTROLLER_NAME}</strong>, контактний email: <ContactEmailInline />.
+            </p>
             <p className="legal-contact-line">
               <Mail size={16} aria-hidden="true" />
               <span>
-                З усіх питань щодо обробки персональних даних звертайтеся на:{' '}
+                З усіх питань щодо обробки або видалення персональних даних звертайтеся на:{' '}
                 <ContactEmailInline />
               </span>
             </p>

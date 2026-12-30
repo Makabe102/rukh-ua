@@ -197,7 +197,7 @@ export function MobileDashboard({
           <button type="button" className="m-cta-primary" onClick={onStartOfficialExam}>
             <span className="m-cta-left">
               <ShieldCheck size={20} strokeWidth={2.3} aria-hidden="true" />
-              <span>Офіційний іспит ГСЦ</span>
+              <span>Іспит як у ГСЦ</span>
             </span>
             <span className="m-cta-badge font-mono">20 · 20 хв</span>
           </button>
@@ -315,7 +315,7 @@ export function MobileDashboard({
             </span>
             <div className="m-ledger-copy">
               <strong>Тренажер регулювальника</strong>
-              <span>Офіційні фото ГСЦ, жести та напрямки</span>
+              <span>Ілюстрації з бази ГСЦ, жести та напрямки</span>
             </div>
             <span className="m-ledger-tag font-mono">п. 8.8</span>
             <ChevronRight size={16} className="m-ledger-arrow" aria-hidden="true" />

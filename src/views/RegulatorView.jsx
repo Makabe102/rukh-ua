@@ -265,7 +265,7 @@ export function RegulatorView({ allQuestions = [] }) {
             onClick={() => setTab('quiz')}
           >
             <ShieldCheck size={15} aria-hidden="true" />
-            <span>Тест ГСЦ ({Math.min(12, officialPool.length)})</span>
+            <span>Міні-тест ({Math.min(12, officialPool.length)})</span>
           </button>
         </div>
       </header>
@@ -335,7 +335,7 @@ export function RegulatorView({ allQuestions = [] }) {
                     type="button"
                     className="reg2-zoom-btn"
                     onClick={() => setLightboxImg(activeSlide.src)}
-                    aria-label="Збільшити офіційну ілюстрацію"
+                    aria-label="Збільшити ілюстрацію"
                     title="Збільшити на весь екран"
                   >
                     <ZoomIn size={16} aria-hidden="true" />
@@ -527,7 +527,7 @@ export function RegulatorView({ allQuestions = [] }) {
                   : 'Перегляньте «Шпаргалку 3×4» і спробуйте нову добірку.'}
               </h2>
               <p className="text-secondary">
-                Випадкові питання з офіційного розділу 8.1 ГСЦ МВС (всього у базі {officialPool.length}{' '}
+                Випадкові питання з розділу 8.1 бази ГСЦ МВС (всього у базі {officialPool.length}{' '}
                 ілюстрованих ситуацій із регулювальником).
               </p>
               <div className="result-actions">
@@ -548,7 +548,7 @@ export function RegulatorView({ allQuestions = [] }) {
                 <div className="reg2-viewport">
                   <img
                     src={quizItem.image}
-                    alt="Офіційна дорожня ситуація з регулювальником ГСЦ МВС"
+                    alt="Дорожня ситуація з регулювальником із бази ГСЦ МВС"
                     className="reg2-photo"
                     onClick={() => setLightboxImg(quizItem.image)}
                   />
@@ -645,7 +645,7 @@ export function RegulatorView({ allQuestions = [] }) {
             >
               <X size={20} />
             </button>
-            <img src={lightboxImg} alt="Офіційна ілюстрація регулювальника у повному розмірі" />
+            <img src={lightboxImg} alt="Ілюстрація регулювальника у повному розмірі" />
           </div>
         )}
       </dialog>

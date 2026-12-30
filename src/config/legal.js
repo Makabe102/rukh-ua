@@ -4,6 +4,7 @@
  * користувачів, правовласників (DMCA) та запитів щодо персональних даних.
  */
 export const LEGAL_CONTACT_EMAIL = 'voroncakvasil724@gmail.com';
+export const LEGAL_CONTROLLER_NAME = '[ВАШЕ ПІБ]';
 export const LEGAL_LAST_UPDATED = '30 грудня 2026 року';
 export const LEGAL_SERVICE_NAME = 'РУХ ПДР';
 

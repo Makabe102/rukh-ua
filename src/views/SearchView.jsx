@@ -27,7 +27,7 @@ export function SearchView({ allQuestions, category, onStartCustomQuiz }) {
     <div className="view-stack">
       <section className="page-hero glass-panel spotlight-card">
         <div className="page-meta-row">
-          <span className="page-meta-pill is-accent font-mono">Офіційний PDF ГСЦ МВС</span>
+          <span className="page-meta-pill is-accent font-mono">База питань ГСЦ МВС (наказ № 225)</span>
           <span className="page-meta-pill font-mono">{allQuestions.length.toLocaleString('uk-UA')} питань</span>
         </div>
         <h1 className="page-title" id="view-heading" tabIndex={-1}>

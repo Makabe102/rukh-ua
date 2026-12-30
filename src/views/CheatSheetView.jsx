@@ -13,7 +13,7 @@ export function CheatSheetView() {
     <div className="view-stack">
       <section className="page-hero glass-panel spotlight-card">
         <div className="page-meta-row">
-          <span className="page-meta-pill is-accent font-mono">ТСЦ МВС · 5 хв до іспиту</span>
+          <span className="page-meta-pill is-accent font-mono">ПДР · 5 хв до іспиту</span>
           <span className="page-meta-pill font-mono">{CHEATSHEET_SECTIONS.length} блоків</span>
         </div>
         <h1 className="page-title" id="view-heading" tabIndex={-1}>
