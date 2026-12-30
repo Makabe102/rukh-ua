@@ -4,7 +4,7 @@
     var resolved =
       saved === 'light' || saved === 'dark'
         ? saved
-        : window.matchMedia('(prefers-color-scheme: light)').matches
+        : saved === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches
         ? 'light'
         : 'dark';
     var meta = document.querySelector('meta[name="color-scheme"]');

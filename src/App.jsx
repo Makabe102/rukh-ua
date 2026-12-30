@@ -574,7 +574,7 @@ export default function App() {
 
   return (
     <div
-      className={`app-root bg-mode-${state.settings.bgMode || 'video'} ${
+      className={`app-root bg-mode-${state.settings.bgMode || 'off'} ${
         quizOpacityPct <= 45 ? 'is-quiz-sheer' : ''
       }`}
       style={quizRootVars}
@@ -582,7 +582,7 @@ export default function App() {
       {/* Precision Automotive Ignition Splash Screen (masks data load & YouTube buffering/HUD) */}
       <LaunchScreen
         dataReady={!loading}
-        bgMode={state.settings.bgMode || 'video'}
+        bgMode={state.settings.bgMode || 'off'}
         bgReady={bgVideoReady}
         theme={resolvedTheme}
       />
@@ -1189,9 +1189,9 @@ export default function App() {
                 <span className="setting-label">Тип заднього фону</span>
                 <div className="segmented-control">
                   {[
+                    { id: 'off', label: 'Без фону' },
                     { id: 'video', label: 'Відео' },
                     { id: '3d', label: '3D Траса WebGL' },
-                    { id: 'off', label: 'Без фону' },
                   ].map((opt) => (
                     <button
                       key={opt.id}

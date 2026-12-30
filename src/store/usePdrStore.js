@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { sanitizeCustomYoutubeBg, sanitizeVideoQuality } from '../utils/youtube';
 
 const STORAGE_KEY = 'rukh_pdr_state_v1';
-const DEFAULT_BG_REV = 2; // v2: Kyiv City Drive 4K (02:00 -> 21:00 seamless loop)
+const DEFAULT_BG_REV = 3; // v3: Clean dark studio background without video by default
 
 const DEFAULT_STATE = {
   category: 'B',
@@ -13,7 +13,7 @@ const DEFAULT_STATE = {
   streak: { count: 0, lastDay: null, solvedToday: 0 },
   settings: {
     theme: 'dark', // 'dark' | 'light' | 'system'
-    bgMode: 'video', // 'video' | '3d' | 'off'
+    bgMode: 'off', // 'off' | 'video' | '3d'
     bgIntensity: 'balanced', // 'soft' | 'balanced' | 'vivid'
     bgQuality: 'hd1080', // 'auto' | 'highres' | 'hd1440' | 'hd1080' | 'hd720' | 'large' | 'medium'
     quizPanelOpacity: 75, // 15..100 (% opacity of quiz panels)
@@ -150,13 +150,13 @@ function loadInitial() {
       settings: {
         ...DEFAULT_STATE.settings,
         ...parsedSettings,
-        bgMode: needsBgUpgrade ? 'video' : parsedSettings.bgMode || 'video',
+        bgMode: needsBgUpgrade ? 'off' : parsedSettings.bgMode || 'off',
         bgQuality: sanitizeVideoQuality(parsedSettings.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(parsedSettings.quizPanelOpacity),
         // Always start muted at the beginning of a visit (user opts in per session)
         bgVideoSound: false,
         bgVideoVolume: sanitizeVideoVolume(parsedSettings.bgVideoVolume),
-        customYoutubeBg: needsBgUpgrade ? null : sanitizeCustomYoutubeBg(parsedSettings.customYoutubeBg),
+        customYoutubeBg: sanitizeCustomYoutubeBg(parsedSettings.customYoutubeBg),
         bgDefaultRev: DEFAULT_BG_REV,
         settingsUpdatedAt: needsBgUpgrade
           ? Date.now()
@@ -252,12 +252,12 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...DEFAULT_STATE.settings,
         ...localCfg,
         ...cloudCfg,
+        bgMode: cloudRev < DEFAULT_BG_REV ? 'off' : cloudCfg.bgMode || 'off',
         bgQuality: sanitizeVideoQuality(cloudCfg.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(cloudCfg.quizPanelOpacity),
         bgVideoSound: localAudioOn,
         bgVideoVolume: sanitizeVideoVolume(cloudCfg.bgVideoVolume),
-        customYoutubeBg:
-          cloudRev < DEFAULT_BG_REV ? null : sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
+        customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
         bgDefaultRev: DEFAULT_BG_REV,
         settingsUpdatedAt: cloudRev < DEFAULT_BG_REV ? Date.now() : cloudTs,
       }
@@ -265,12 +265,12 @@ function mergeLocalAndCloudState(localState, cloudRow) {
         ...DEFAULT_STATE.settings,
         ...cloudCfg,
         ...localCfg,
+        bgMode: localRev < DEFAULT_BG_REV ? 'off' : localCfg.bgMode || 'off',
         bgQuality: sanitizeVideoQuality(localCfg.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(localCfg.quizPanelOpacity),
         bgVideoSound: localAudioOn,
         bgVideoVolume: sanitizeVideoVolume(localCfg.bgVideoVolume),
-        customYoutubeBg:
-          localRev < DEFAULT_BG_REV ? null : sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
+        customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
         bgDefaultRev: DEFAULT_BG_REV,
         settingsUpdatedAt: localRev < DEFAULT_BG_REV ? Date.now() : localTs,
       };
@@ -298,7 +298,7 @@ export function applyThemePreference(pref) {
   } else {
     resolved = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     try {
-      localStorage.removeItem('rukh-color-scheme');
+      localStorage.setItem('rukh-color-scheme', 'system');
     } catch {}
   }
   /* Keep meta color-scheme="light dark" so Android Chrome Auto-Dark, Samsung Internet &
