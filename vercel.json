@@ -54,7 +54,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets|data|images|media|favicon\\.svg|manifest\\.webmanifest|theme-init\\.js).*)",
+      "source": "/((?!assets|data|images|media|favicon\\.svg|og-cover\\.png|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|theme-init\\.js).*)",
       "destination": "/index.html"
     }
   ]

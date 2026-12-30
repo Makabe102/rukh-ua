@@ -74,12 +74,62 @@ const LegalView = lazy(() =>
   import('./views/LegalView').then((m) => ({ default: m.LegalView }))
 );
 
+const VIEW_SEO_ROUTES = {
+  dashboard: {
+    path: '/',
+    title: 'Тести ПДР України онлайн безкоштовно — Симулятор іспиту | РУХ ПДР',
+    description:
+      'Безкоштовні тести ПДР України онлайн: 2 332 актуальні питання ГСЦ МВС (категорії A1–T), симулятор іспиту як у ГСЦ, тренажер регулювальника та шпаргалка.',
+  },
+  topics: {
+    path: '/topics',
+    title: 'Теми ПДР України (65 розділів, 2 332 питання) — Тести онлайн | РУХ ПДР',
+    description:
+      'Усі 65 розділів Правил дорожнього руху України по темах із фільтром за категоріями A1/A, B1/B, C1/C, D1/D, BE/CE/DE, T. Безкоштовне навчання онлайн.',
+  },
+  regulator: {
+    path: '/regulator',
+    title: 'Тренажер регулювальника ПДР України (п. 8.8) — Жести й тест | РУХ ПДР',
+    description:
+      'Інтерактивний тренажер регулювальника ПДР України: перемикання всіх жестів і сторін під’їзду, дозволені напрямки для авто й трамваїв, мнемоніки та міні-іспит.',
+  },
+  cheatsheet: {
+    path: '/cheatsheet',
+    title: 'Шпаргалка ПДР України: швидкості, зупинка, штрафи — 5 хв до іспиту | РУХ ПДР',
+    description:
+      'Головні цифри ПДР України в одній шпаргалці: ліміти швидкості (20–130 км/год), дистанції заборони зупинки й стоянки, висота протектора шин, медицина та Європротокол.',
+  },
+  search: {
+    path: '/search',
+    title: 'Пошук питань ПДР України за ключовим словом — База 2 332 питання | РУХ ПДР',
+    description:
+      'Миттєвий пошук по базі тестів ПДР України ГСЦ МВС за ключовими словами («обгін», «переїзд», «трамвай», «50 км») із запуском тренування за знайденими питаннями.',
+  },
+  analytics: {
+    path: '/analytics',
+    title: 'Аналітика готовності до іспиту ПДР — Прогрес | РУХ ПДР',
+    description:
+      'Індекс готовності до теоретичного іспиту ПДР (80% база + 20% 3 іспити підряд), слабкі теми та історія проходжень.',
+  },
+  terms: {
+    path: '/terms',
+    title: 'Умови користування — РУХ ПДР',
+    description:
+      'Умови користування незалежним навчальним тренажером РУХ ПДР, джерело питань ГСЦ МВС та порядок звернень правовласників.',
+  },
+  privacy: {
+    path: '/privacy',
+    title: 'Політика конфіденційності — РУХ ПДР',
+    description:
+      'Політика конфіденційності та керування cookies незалежного сервісу підготовки до ПДР України РУХ ПДР.',
+  },
+};
+
 function getInitialViewFromPath() {
   if (typeof window === 'undefined') return 'dashboard';
   const p = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (p === '/terms') return 'terms';
-  if (p === '/privacy') return 'privacy';
-  return 'dashboard';
+  const matched = Object.entries(VIEW_SEO_ROUTES).find(([, cfg]) => cfg.path === p);
+  return matched ? matched[0] : 'dashboard';
 }
 import { usePdrStore } from './store/usePdrStore';
 import { useGoogleAuth } from './hooks/useGoogleAuth';
@@ -327,13 +377,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (view === 'terms') {
-      document.title = 'Умови користування — РУХ ПДР';
-    } else if (view === 'privacy') {
-      document.title = 'Політика конфіденційності — РУХ ПДР';
-    } else {
-      document.title = 'РУХ — Незалежна платформа підготовки до іспиту ПДР України';
-    }
+    const seo = VIEW_SEO_ROUTES[view] || VIEW_SEO_ROUTES.dashboard;
+    document.title = seo.title;
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', seo.description);
+    const canonEl = document.querySelector('link[rel="canonical"]');
+    if (canonEl) canonEl.setAttribute('href', `https://rukh-pdr.vercel.app${seo.path}`);
   }, [view]);
 
   // Instant 0ms navigation on mobile; smooth view-transition on desktop
@@ -346,16 +395,9 @@ export default function App() {
       setView(nextView);
       try {
         const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
-        if (nextView === 'terms' && curPath !== '/terms') {
-          window.history.pushState({}, '', '/terms');
-        } else if (nextView === 'privacy' && curPath !== '/privacy') {
-          window.history.pushState({}, '', '/privacy');
-        } else if (
-          nextView !== 'terms' &&
-          nextView !== 'privacy' &&
-          (curPath === '/terms' || curPath === '/privacy')
-        ) {
-          window.history.pushState({}, '', '/');
+        const nextPath = VIEW_SEO_ROUTES[nextView]?.path || '/';
+        if (curPath !== nextPath) {
+          window.history.pushState({}, '', nextPath);
         }
       } catch {}
       window.scrollTo({ top: 0, behavior: 'instant' });
