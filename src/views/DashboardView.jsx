@@ -15,6 +15,9 @@ import {
   Award,
   Infinity as InfinityIcon,
   ArrowRight,
+  ArrowUpRight,
+  Database,
+  Image as ImageIcon,
   Check,
   Motorbike,
   Car,
@@ -125,30 +128,77 @@ export function DashboardView({
               </button>
             </div>
 
-            {/* Clean Hairline Specification Bar (tabular numbers, zero middle-dot spam) */}
-            <div className="stage-spec-bar hero-choreo-spec">
-              <div className="stage-spec-item">
-                <strong className="font-mono">{totalBankCount.toLocaleString('uk-UA')}</strong>
-                <span>питань ГСЦ</span>
-              </div>
-              <div className="stage-spec-item">
-                <strong className="font-mono">65</strong>
-                <span>розділів ПДР</span>
-              </div>
-              <div className="stage-spec-item">
-                <strong className="font-mono">1 168</strong>
-                <span>ілюстрацій</span>
-              </div>
-              <div
-                className="stage-spec-item"
-                title="Серія днів: скидається до 0, якщо не заходити 7 днів"
+            {/* Precision Optical Glass HUD Telemetry Dock (Interactive quick-jump cells) */}
+            <div
+              className="stage-hud-dock glass-panel spotlight-card hero-choreo-spec"
+              role="group"
+              aria-label="Показники бази ПДР та швидкі переходи"
+            >
+              <button
+                type="button"
+                className="stage-hud-cell is-sky"
+                onClick={() => onNavigate('search')}
+                title="Пошук по всіх питаннях офіційної бази ГСЦ"
               >
-                <strong className="font-mono stage-spec-streak">
-                  <Flame size={14} aria-hidden="true" />
-                  {streak.count || 0} дн.
+                <span className="stage-hud-top">
+                  <span className="stage-hud-icon" aria-hidden="true">
+                    <Database size={14} />
+                  </span>
+                  <ArrowUpRight size={13} className="stage-hud-arrow" aria-hidden="true" />
+                </span>
+                <strong className="stage-hud-val font-mono">
+                  {totalBankCount.toLocaleString('uk-UA')}
                 </strong>
-                <span>серія</span>
-              </div>
+                <span className="stage-hud-lbl">питань ГСЦ</span>
+              </button>
+
+              <button
+                type="button"
+                className="stage-hud-cell is-emerald"
+                onClick={() => onNavigate('topics')}
+                title="Перейти до всіх 65 розділів ПДР"
+              >
+                <span className="stage-hud-top">
+                  <span className="stage-hud-icon" aria-hidden="true">
+                    <BookOpen size={14} />
+                  </span>
+                  <ArrowUpRight size={13} className="stage-hud-arrow" aria-hidden="true" />
+                </span>
+                <strong className="stage-hud-val font-mono">65</strong>
+                <span className="stage-hud-lbl">розділів ПДР</span>
+              </button>
+
+              <button
+                type="button"
+                className="stage-hud-cell is-slate"
+                onClick={() => onNavigate('cheatsheet')}
+                title="Візуальна шпаргалка, дорожні знаки та таблиці"
+              >
+                <span className="stage-hud-top">
+                  <span className="stage-hud-icon" aria-hidden="true">
+                    <ImageIcon size={14} />
+                  </span>
+                  <ArrowUpRight size={13} className="stage-hud-arrow" aria-hidden="true" />
+                </span>
+                <strong className="stage-hud-val font-mono">1 168</strong>
+                <span className="stage-hud-lbl">ілюстрацій</span>
+              </button>
+
+              <button
+                type="button"
+                className={`stage-hud-cell is-amber ${streak.count > 0 ? 'has-streak' : ''}`}
+                onClick={() => onNavigate('analytics')}
+                title="Серія днів: скидається до 0, якщо не заходити 7 днів · Відкрити аналітику"
+              >
+                <span className="stage-hud-top">
+                  <span className="stage-hud-icon" aria-hidden="true">
+                    <Flame size={14} />
+                  </span>
+                  <ArrowUpRight size={13} className="stage-hud-arrow" aria-hidden="true" />
+                </span>
+                <strong className="stage-hud-val font-mono">{streak.count || 0} дн.</strong>
+                <span className="stage-hud-lbl">серія</span>
+              </button>
             </div>
           </div>
 
