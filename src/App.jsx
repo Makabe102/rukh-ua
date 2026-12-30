@@ -660,17 +660,6 @@ export default function App() {
           <div className="header-actions">
             <button
               type="button"
-              className="cmd-trigger-pill"
-              onClick={() => setCmdOpen(true)}
-              aria-label="Швидкий пошук команд і розділів (Ctrl+K)"
-              title="Швидкий перехід і пошук (Ctrl+K)"
-            >
-              <Search size={14} aria-hidden="true" />
-              <span className="cmd-trigger-text">Пошук</span>
-              <kbd className="cmd-kbd">Ctrl K</kbd>
-            </button>
-            <button
-              type="button"
               className="cat-header-pill font-mono"
               onClick={() => {
                 if (window.innerWidth <= 768) {
