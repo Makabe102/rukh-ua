@@ -76,6 +76,10 @@ const LegalView = lazy(() =>
 const TopicLandingView = lazy(() =>
   import('./views/TopicLandingView').then((m) => ({ default: m.TopicLandingView }))
 );
+const GuideLandingView = lazy(() =>
+  import('./views/GuideLandingView').then((m) => ({ default: m.GuideLandingView }))
+);
+import { SEO_GUIDES } from './data/seoGuides';
 
 const CATEGORY_SEO_META = {
   A: {
@@ -168,21 +172,32 @@ const VIEW_SEO_ROUTES = {
 };
 
 function parseRouteFromPath() {
-  if (typeof window === 'undefined') return { view: 'dashboard', topicSlug: null, categoryId: null };
+  if (typeof window === 'undefined') {
+    return { view: 'dashboard', topicSlug: null, categoryId: null, guideSlug: null };
+  }
   const p = window.location.pathname.replace(/\/+$/, '') || '/';
+  const slugKey = p.slice(1).toLowerCase();
+  if (slugKey && SEO_GUIDES[slugKey]) {
+    return { view: 'guide', topicSlug: null, categoryId: null, guideSlug: slugKey };
+  }
   const catMatch = /^\/kategoria\/([a-z])$/i.exec(p);
   if (catMatch) {
     const cid = catMatch[1].toUpperCase();
     if (CATEGORY_SEO_META[cid]) {
-      return { view: 'dashboard', topicSlug: null, categoryId: cid };
+      return { view: 'dashboard', topicSlug: null, categoryId: cid, guideSlug: null };
     }
   }
   const topicMatch = /^\/tema\/([0-9]+(?:-[0-9]+)?)$/i.exec(p);
   if (topicMatch) {
-    return { view: 'topic', topicSlug: topicMatch[1].toLowerCase(), categoryId: null };
+    return { view: 'topic', topicSlug: topicMatch[1].toLowerCase(), categoryId: null, guideSlug: null };
   }
   const matched = Object.entries(VIEW_SEO_ROUTES).find(([, cfg]) => cfg.path === p);
-  return { view: matched ? matched[0] : 'dashboard', topicSlug: null, categoryId: null };
+  return {
+    view: matched ? matched[0] : 'dashboard',
+    topicSlug: null,
+    categoryId: null,
+    guideSlug: null,
+  };
 }
 import { usePdrStore } from './store/usePdrStore';
 import { useGoogleAuth } from './hooks/useGoogleAuth';
@@ -247,6 +262,7 @@ export default function App() {
   const initialRoute = useMemo(() => parseRouteFromPath(), []);
   const [view, setView] = useState(initialRoute.view);
   const [activeTopicSlug, setActiveTopicSlug] = useState(initialRoute.topicSlug);
+  const [activeGuideSlug, setActiveGuideSlug] = useState(initialRoute.guideSlug);
   const [routeCategoryId, setRouteCategoryId] = useState(initialRoute.categoryId);
   const [cookieConsent, setCookieConsent] = useState(() => {
     const saved = readCookieConsent();
@@ -436,6 +452,7 @@ export default function App() {
       const next = parseRouteFromPath();
       setView(next.view);
       setActiveTopicSlug(next.topicSlug);
+      setActiveGuideSlug(next.guideSlug);
       setRouteCategoryId(next.categoryId);
       if (next.categoryId) setCategory(next.categoryId);
     };
@@ -445,7 +462,10 @@ export default function App() {
 
   useEffect(() => {
     let seo = VIEW_SEO_ROUTES[view] || VIEW_SEO_ROUTES.dashboard;
-    if (view === 'dashboard' && routeCategoryId && CATEGORY_SEO_META[routeCategoryId]) {
+    if (view === 'guide' && activeGuideSlug && SEO_GUIDES[activeGuideSlug]) {
+      const g = SEO_GUIDES[activeGuideSlug];
+      seo = { path: g.path, title: g.title, description: g.description };
+    } else if (view === 'dashboard' && routeCategoryId && CATEGORY_SEO_META[routeCategoryId]) {
       seo = CATEGORY_SEO_META[routeCategoryId];
     } else if (view === 'topic' && activeTopicSlug) {
       const found = topics.find(
@@ -459,12 +479,16 @@ export default function App() {
         };
       }
     }
+    const fullUrl = `https://rukh-pdr.vercel.app${seo.path}`;
     document.title = seo.title;
     const descEl = document.querySelector('meta[name="description"]');
     if (descEl) descEl.setAttribute('content', seo.description);
     const canonEl = document.querySelector('link[rel="canonical"]');
-    if (canonEl) canonEl.setAttribute('href', `https://rukh-pdr.vercel.app${seo.path}`);
-  }, [view, activeTopicSlug, routeCategoryId, topics]);
+    if (canonEl) canonEl.setAttribute('href', fullUrl);
+    document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => {
+      el.setAttribute('href', fullUrl);
+    });
+  }, [view, activeTopicSlug, activeGuideSlug, routeCategoryId, topics]);
 
   // Instant 0ms navigation on mobile; smooth view-transition on desktop
   const navigateTo = useCallback((nextView, opts = {}) => {
@@ -475,11 +499,14 @@ export default function App() {
       setActiveSession(null);
       setView(nextView);
       setActiveTopicSlug(opts.topicSlug || null);
+      setActiveGuideSlug(opts.guideSlug || null);
       setRouteCategoryId(opts.categoryId || null);
       try {
         const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
         let nextPath = VIEW_SEO_ROUTES[nextView]?.path || '/';
-        if (nextView === 'topic' && opts.topicSlug) {
+        if (nextView === 'guide' && opts.guideSlug && SEO_GUIDES[opts.guideSlug]) {
+          nextPath = SEO_GUIDES[opts.guideSlug].path;
+        } else if (nextView === 'topic' && opts.topicSlug) {
           nextPath = `/tema/${opts.topicSlug}`;
         } else if (nextView === 'dashboard' && opts.categoryId && CATEGORY_SEO_META[opts.categoryId]) {
           nextPath = CATEGORY_SEO_META[opts.categoryId].path;
@@ -773,14 +800,18 @@ export default function App() {
       {/* Floating Minimalist Editorial Header — Frameless at top so 4K Road shines */}
       <header ref={headerRef} className={`site-header ${view !== 'dashboard' ? 'is-scrolled' : ''}`}>
         <div className="header-inner">
-          <button
-            type="button"
+          <a
+            href="/"
             className="logo-btn"
-            onClick={() => navigateTo('dashboard')}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              navigateTo('dashboard');
+            }}
             aria-label="На головну РУХ ПДР"
           >
             <BrandLogo compact />
-          </button>
+          </a>
 
           <nav ref={navRef} className="main-nav" aria-label="Основна навігація">
             <span
@@ -794,19 +825,35 @@ export default function App() {
             />
             {navItems.map((item) => {
               const isActive = view === item.id;
+              if (item.isAdminNav) {
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`nav-link ${isActive ? 'is-active' : ''} is-admin-nav`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => navigateTo(item.id)}
+                  >
+                    <Shield size={14} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              }
+              const href = VIEW_SEO_ROUTES[item.id]?.path || '/';
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  className={`nav-link ${isActive ? 'is-active' : ''} ${
-                    item.isAdminNav ? 'is-admin-nav' : ''
-                  }`}
+                  href={href}
+                  className={`nav-link ${isActive ? 'is-active' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
-                  onClick={() => navigateTo(item.id)}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    navigateTo(item.id);
+                  }}
                 >
-                  {item.isAdminNav && <Shield size={14} aria-hidden="true" />}
                   <span>{item.label}</span>
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -1024,6 +1071,20 @@ export default function App() {
               onPulse3D={() => setPulseKey((k) => k + 1)}
             />
           </Suspense>
+        ) : view === 'guide' ? (
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <GuideLandingView
+              guideSlug={activeGuideSlug}
+              topics={topics}
+              allQuestions={questions}
+              onStartOfficialExam={startOfficialExam}
+              onStartSmartMix={startSmartMix}
+              onStartTopic={startTopic}
+              onOpenTopicPage={(slug) => navigateTo('topic', { topicSlug: slug })}
+              onOpenGuidePage={(slug) => navigateTo('guide', { guideSlug: slug })}
+              onNavigate={navigateTo}
+            />
+          </Suspense>
         ) : view === 'topic' ? (
           <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
             <TopicLandingView
@@ -1105,6 +1166,7 @@ export default function App() {
             onStartMistakes={startMistakes}
             onStartBookmarks={startBookmarks}
             onOpenTopicPage={(slug) => navigateTo('topic', { topicSlug: slug })}
+            onOpenGuidePage={(slug) => navigateTo('guide', { guideSlug: slug })}
             onOpenCategoryPage={(cid) => {
               setCategory(cid);
               navigateTo('dashboard', { categoryId: cid });

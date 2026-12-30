@@ -43,6 +43,30 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://rukh-pdr.vercel.app/ispyt-pdr</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rukh-pdr.vercel.app/dorozhni-znaky</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rukh-pdr.vercel.app/shvydkist-pdr</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://rukh-pdr.vercel.app/pdr-zminy</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://rukh-pdr.vercel.app/kategoria/a</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>

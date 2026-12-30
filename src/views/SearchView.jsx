@@ -3,7 +3,14 @@ import { Search, Play, Eye, EyeOff, Image as ImageIcon, CheckCircle2 } from 'luc
 import { filterQuestionsForCategory } from '../data/pdrReference';
 
 export function SearchView({ allQuestions, category, onStartCustomQuiz }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try {
+      return new URLSearchParams(window.location.search).get('q') || '';
+    } catch {
+      return '';
+    }
+  });
   const [onlyCat, setOnlyCat] = useState(true);
   const [onlyWithImg, setOnlyWithImg] = useState(false);
   const [revealAnswers, setRevealAnswers] = useState(false);

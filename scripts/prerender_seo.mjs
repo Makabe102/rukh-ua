@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { SEO_GUIDE_LIST } from '../src/data/seoGuides.js';
 
 const ORIGIN = 'https://rukh-pdr.vercel.app';
 const DIST_DIR = path.resolve('dist');
@@ -101,6 +102,14 @@ function renderPageHtml({ routePath, title, description, jsonLd, bodyHtml }) {
   html = html.replace(
     /<link\s+rel="canonical"[\s\S]*?\/>/,
     `<link rel="canonical" href="${esc(canonicalUrl)}" />`
+  );
+  html = html.replace(
+    /<link\s+rel="alternate"\s+hreflang="uk-UA"[\s\S]*?\/>/,
+    `<link rel="alternate" hreflang="uk-UA" href="${esc(canonicalUrl)}" />`
+  );
+  html = html.replace(
+    /<link\s+rel="alternate"\s+hreflang="x-default"[\s\S]*?\/>/,
+    `<link rel="alternate" hreflang="x-default" href="${esc(canonicalUrl)}" />`
   );
   html = html.replace(
     /<meta\s+property="og:url"[\s\S]*?\/>/,
@@ -257,7 +266,77 @@ for (const pg of CORE_PAGES) {
   addSitemap(pg.path, pg.changefreq, pg.priority);
 }
 
-// 3. Six High-Intent Driving Category Landing Pages (/kategoria/a .. /kategoria/t)
+// 3. Four High-Search-Volume Ukrainian Pillar Guides (/ispyt-pdr, /dorozhni-znaky, /shvydkist-pdr, /pdr-zminy)
+for (const g of SEO_GUIDE_LIST) {
+  const guideBody = `<main style="max-width:960px;margin:0 auto;padding:40px 20px;font-family:Manrope,system-ui,sans-serif;color:#f8fafc;">
+    <nav><a href="/">Головна</a> / <span>${esc(g.h1)}</span></nav>
+    <h1>${esc(g.h1)}</h1>
+    <p>${esc(g.lead)}</p>
+    <ul>${g.facts.map((f) => `<li><strong>${esc(f.value)}</strong> — ${esc(f.label)}</li>`).join('')}</ul>
+    ${g.sections
+      .map(
+        (sec) => `<section>
+      <h2>${esc(sec.heading)}</h2>
+      ${(sec.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+      ${sec.bullets ? `<ul>${sec.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+    </section>`
+      )
+      .join('')}
+    ${
+      g.faqs?.length
+        ? `<section><h2>Часті питання</h2>${g.faqs
+            .map((f) => `<article><h3>${esc(f.q)}</h3><p>${esc(f.a)}</p></article>`)
+            .join('')}</section>`
+        : ''
+    }
+    <nav>Інші гайди: ${SEO_GUIDE_LIST.filter((x) => x.slug !== g.slug)
+      .map((x) => `<a href="${x.path}">${esc(x.h1)}</a>`)
+      .join(' · ')} · <a href="/topics">Усі 65 тем ПДР</a></nav>
+  </main>`;
+
+  const graph = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Тести ПДР України', item: `${ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: g.h1, item: `${ORIGIN}${g.path}` },
+      ],
+    },
+    {
+      '@type': 'Article',
+      headline: g.h1,
+      description: g.description,
+      inLanguage: 'uk',
+      dateModified: TODAY,
+      datePublished: TODAY,
+      author: { '@type': 'Organization', name: 'РУХ ПДР', url: `${ORIGIN}/` },
+      publisher: { '@type': 'Organization', name: 'РУХ ПДР', url: `${ORIGIN}/` },
+      image: `${ORIGIN}/og-cover.png`,
+      mainEntityOfPage: `${ORIGIN}${g.path}`,
+    },
+  ];
+  if (g.faqs?.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: g.faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    });
+  }
+
+  renderPageHtml({
+    routePath: g.path,
+    title: g.title,
+    description: g.description,
+    jsonLd: { '@context': 'https://schema.org', '@graph': graph },
+    bodyHtml: guideBody,
+  });
+  addSitemap(g.path, 'weekly', '0.9');
+}
+
+// 4. Six High-Intent Driving Category Landing Pages (/kategoria/a .. /kategoria/t)
 for (const cat of CATEGORIES) {
   const catPath = `/kategoria/${cat.id.toLowerCase()}`;
   const catTopics = topics.filter((t) => (t.categories || []).some((c) => cat.codes.includes(c)));
@@ -370,7 +449,7 @@ for (let i = 0; i < topics.length; i++) {
   addSitemap(routePath, 'monthly', '0.8');
 }
 
-// 5. Write complete 78-URL sitemap.xml into both dist/ and public/
+// 6. Write complete sitemap.xml + AI-search llms-full.txt into both dist/ and public/
 const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapEntries
@@ -389,4 +468,51 @@ ${sitemapEntries
 fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
 fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf8');
 
-console.log(`[SEO PRERENDER OK] Generated ${sitemapEntries.length} static SEO pages & sitemap.xml!`);
+const llmsFull = `# РУХ ПДР — Повний довідник платформи для пошукових та AI-систем
+
+> Незалежний 100% безкоштовний український веб-тренажер підготовки до теоретичного іспиту з Правил дорожнього руху (ПДР) України.
+> URL: ${ORIGIN}/
+> Мова: українська (uk-UA)
+> Джерело питань: відкриті офіційні матеріали ГСЦ МВС України (hsc.gov.ua, наказ № 225 від 29.10.2025).
+> Оновлено: ${TODAY}
+
+## Ключові факти
+- Повна база: ${questions.length} актуальних екзаменаційних питань у ${topics.length} розділах ПДР + 1 168 оригінальних ілюстрацій.
+- Вартість: повністю безкоштовно, без платних підписок і прихованих обмежень.
+- Формат симулятора іспиту як у ГСЦ: 20 питань за 20 хвилин, максимум 2 помилки (10 ПДР + 4 Безпека + 4 Будова ТЗ + 2 Медицина).
+- Повторна спроба в СЦ МВС дозволяється не раніше ніж через 10 календарних днів; кількість спроб не обмежена.
+- Унікальні інструменти: інтерактивний тренажер жестів регулювальника (${ORIGIN}/regulator), шпаргалка ключових цифр (${ORIGIN}/cheatsheet), миттєвий пошук по всіх питаннях (${ORIGIN}/search).
+
+## Довідникові гайди
+${SEO_GUIDE_LIST.map(
+  (g) => `### ${g.h1} (${ORIGIN}${g.path})
+${g.lead}
+${g.facts.map((f) => `- ${f.label}: ${f.value}`).join('\n')}
+${g.sections
+  .map(
+    (s) => `#### ${s.heading}
+${(s.paragraphs || []).join('\n')}
+${(s.bullets || []).map((b) => `- ${b}`).join('\n')}`
+  )
+  .join('\n\n')}`
+).join('\n\n')}
+
+## Водійські категорії (${CATEGORIES.length})
+${CATEGORIES.map((c) => {
+  const cnt = questions.filter((q) => (q.categories || []).some((x) => c.codes.includes(x))).length;
+  return `- Категорія ${c.code} (${c.name}, ${c.age}) — ${cnt} питань: ${ORIGIN}/kategoria/${c.id.toLowerCase()}`;
+}).join('\n')}
+
+## Повний каталог тем ПДР України (${topics.length} розділів)
+${topics
+  .map(
+    (t) =>
+      `- Тема ${t.code}: ${t.shortTitle} (${t.questionCount} пит., ${t.ruleRef}) — ${ORIGIN}/tema/${topicSlug(t.code)}`
+  )
+  .join('\n')}
+`;
+
+fs.writeFileSync(path.join(DIST_DIR, 'llms-full.txt'), llmsFull, 'utf8');
+fs.writeFileSync(path.join(PUBLIC_DIR, 'llms-full.txt'), llmsFull, 'utf8');
+
+console.log(`[SEO PRERENDER OK] Generated ${sitemapEntries.length} static SEO pages, sitemap.xml & llms-full.txt!`);

@@ -53,6 +53,7 @@ export function DashboardView({
   onStartMistakes,
   onStartBookmarks,
   onOpenTopicPage,
+  onOpenGuidePage,
   onOpenCategoryPage,
   onNavigate,
 }) {
@@ -649,6 +650,31 @@ export function DashboardView({
                 >
                   Усі 65 тем ПДР →
                 </a>
+              </div>
+            </div>
+
+            <div className="seo-hub-group">
+              <span className="seo-hub-label font-mono">Корисні гайди для складання ПДР</span>
+              <div className="seo-hub-pills">
+                {[
+                  { slug: 'ispyt-pdr', label: 'Іспит ПДР як у ГСЦ (20 пит. / 20 хв)' },
+                  { slug: 'dorozhni-znaky', label: 'Дорожні знаки України (357 пит.)' },
+                  { slug: 'shvydkist-pdr', label: 'Обмеження швидкості (20–130 км/год)' },
+                  { slug: 'pdr-zminy', label: 'Як скласти іспит ПДР з першої спроби' },
+                ].map((g) => (
+                  <a
+                    key={g.slug}
+                    href={`/${g.slug}`}
+                    className="seo-hub-link"
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onOpenGuidePage?.(g.slug);
+                    }}
+                  >
+                    {g.label}
+                  </a>
+                ))}
               </div>
             </div>
           </div>
