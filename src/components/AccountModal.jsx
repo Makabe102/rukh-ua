@@ -146,7 +146,7 @@ export function AccountModal({
             <ul className="account-benefits">
               <li>
                 <CheckCircle2 size={15} className="text-emerald" aria-hidden="true" />
-                <span>Шкала готовності ({telemetry.readinessDisplay}) на телефоні й ПК</span>
+                <span>Шкала готовності (80% база + 20% іспити) на телефоні й ПК</span>
               </li>
               <li>
                 <CheckCircle2 size={15} className="text-emerald" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function AccountModal({
               </li>
               <li>
                 <CheckCircle2 size={15} className="text-emerald" aria-hidden="true" />
-                <span>Поточний прогрес із цього браузера перенесеться автоматично</span>
+                <span>Усі результати прив’язуються до вашого акаунта — без входу прогрес 0</span>
               </li>
             </ul>
           </div>

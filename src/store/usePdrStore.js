@@ -2,8 +2,14 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { sanitizeCustomYoutubeBg, sanitizeVideoQuality } from '../utils/youtube';
 
-const STORAGE_KEY = 'rukh_pdr_state_v1';
+const LEGACY_STORAGE_KEY = 'rukh_pdr_state_v1';
+const UI_PREFS_KEY = 'rukh_pdr_ui_prefs_v1';
+const ACCT_CACHE_PREFIX = 'rukh_pdr_acct_v1_';
 const DEFAULT_BG_REV = 3; // v3: Clean dark studio background without video by default
+
+function acctCacheKey(userId) {
+  return `${ACCT_CACHE_PREFIX}${userId}`;
+}
 
 const DEFAULT_STATE = {
   category: 'B',
@@ -133,155 +139,156 @@ function sanitizeVideoVolume(val) {
   return Math.max(0, Math.min(100, Math.round(n)));
 }
 
-function loadInitial() {
+function normalizeSettings(rawSettings) {
+  const parsedSettings = sanitizePlainObject(rawSettings);
+  const needsBgUpgrade = (Number(parsedSettings.bgDefaultRev) || 0) < DEFAULT_BG_REV;
+  return {
+    ...DEFAULT_STATE.settings,
+    ...parsedSettings,
+    bgMode: needsBgUpgrade ? 'off' : parsedSettings.bgMode || 'off',
+    bgQuality: sanitizeVideoQuality(parsedSettings.bgQuality),
+    quizPanelOpacity: sanitizeQuizOpacity(parsedSettings.quizPanelOpacity),
+    // Always start muted at the beginning of a visit (user opts in per session)
+    bgVideoSound: false,
+    bgVideoVolume: sanitizeVideoVolume(parsedSettings.bgVideoVolume),
+    customYoutubeBg: sanitizeCustomYoutubeBg(parsedSettings.customYoutubeBg),
+    bgDefaultRev: DEFAULT_BG_REV,
+    settingsUpdatedAt: needsBgUpgrade
+      ? Date.now()
+      : Math.max(0, Number(parsedSettings.settingsUpdatedAt) || 0),
+  };
+}
+
+/**
+ * Loads ONLY guest device UI preferences (category + theme/bg settings).
+ * Guest / signed-out state ALWAYS starts strictly at 0 progress, 0 exams, 0 streak.
+ */
+function loadGuestState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    // Purge legacy unscoped progress cache so signed-out visitors never see old account data
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    const raw = localStorage.getItem(UI_PREFS_KEY);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return DEFAULT_STATE;
-    const parsedSettings = sanitizePlainObject(parsed.settings);
-    const needsBgUpgrade = (Number(parsedSettings.bgDefaultRev) || 0) < DEFAULT_BG_REV;
     return {
       ...DEFAULT_STATE,
       category: sanitizeCategory(parsed.category),
-      progress: sanitizePlainObject(parsed.progress),
-      examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory.slice(0, 60) : [],
+      progress: {},
+      examHistory: [],
       ticketStatus: {},
-      settings: {
-        ...DEFAULT_STATE.settings,
-        ...parsedSettings,
-        bgMode: needsBgUpgrade ? 'off' : parsedSettings.bgMode || 'off',
-        bgQuality: sanitizeVideoQuality(parsedSettings.bgQuality),
-        quizPanelOpacity: sanitizeQuizOpacity(parsedSettings.quizPanelOpacity),
-        // Always start muted at the beginning of a visit (user opts in per session)
-        bgVideoSound: false,
-        bgVideoVolume: sanitizeVideoVolume(parsedSettings.bgVideoVolume),
-        customYoutubeBg: sanitizeCustomYoutubeBg(parsedSettings.customYoutubeBg),
-        bgDefaultRev: DEFAULT_BG_REV,
-        settingsUpdatedAt: needsBgUpgrade
-          ? Date.now()
-          : Math.max(0, Number(parsedSettings.settingsUpdatedAt) || 0),
-      },
-      streak: evaluateStreakOnVisit(parsed.streak),
+      streak: { count: 0, lastDay: null, solvedToday: 0 },
+      settings: normalizeSettings(parsed.settings),
     };
   } catch {
     return DEFAULT_STATE;
   }
 }
 
+function loadAccountCache(userId, fallbackUiState) {
+  if (!userId) return loadGuestState();
+  try {
+    const raw = localStorage.getItem(acctCacheKey(userId));
+    if (!raw) {
+      return {
+        ...DEFAULT_STATE,
+        category: sanitizeCategory(fallbackUiState?.category),
+        settings: normalizeSettings(fallbackUiState?.settings),
+      };
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {
+        ...DEFAULT_STATE,
+        category: sanitizeCategory(fallbackUiState?.category),
+        settings: normalizeSettings(fallbackUiState?.settings),
+      };
+    }
+    return {
+      ...DEFAULT_STATE,
+      category: sanitizeCategory(parsed.category),
+      progress: sanitizePlainObject(parsed.progress),
+      examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory.slice(0, 60) : [],
+      ticketStatus: {},
+      streak: evaluateStreakOnVisit(parsed.streak),
+      settings: normalizeSettings(parsed.settings),
+    };
+  } catch {
+    return {
+      ...DEFAULT_STATE,
+      category: sanitizeCategory(fallbackUiState?.category),
+      settings: normalizeSettings(fallbackUiState?.settings),
+    };
+  }
+}
+
 /**
- * Non-destructive merge between local guest state and Supabase cloud row:
- * - Never loses answered questions, bookmarks, or passed exams when signing in
- * - Strictly preserves the latest `lastSeen` answer per question so 80% readiness stays exact
+ * Hydrates authoritative per-account state directly from that user's Supabase row.
+ * Strictly isolated per account: NEVER merges guest or another account's local progress!
+ * - If cloudRow is null (brand-new account), returns clean 0 progress/exams/streak.
+ * - If cloudRow exists, restores exact progress, exam_history, streak (with 7-day reset),
+ *   category, and settings for this account.
  */
-function mergeLocalAndCloudState(localState, cloudRow) {
-  if (!cloudRow) return localState;
+function buildAccountStateFromCloud(cloudRow, currentSettings, preserveLocalAudioOn = false) {
+  if (!cloudRow) {
+    return {
+      ...DEFAULT_STATE,
+      category: DEFAULT_STATE.category,
+      progress: {},
+      examHistory: [],
+      ticketStatus: {},
+      streak: { count: 0, lastDay: null, solvedToday: 0 },
+      settings: {
+        ...normalizeSettings(currentSettings),
+        bgVideoSound: Boolean(preserveLocalAudioOn),
+      },
+    };
+  }
 
   const cloudProgress = sanitizePlainObject(cloudRow.progress);
-  const localProgress = sanitizePlainObject(localState.progress);
+  const cloudExams = Array.isArray(cloudRow.exam_history)
+    ? cloudRow.exam_history
+        .filter(Boolean)
+        .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+        .slice(0, 60)
+    : [];
 
-  const mergedProgress = { ...cloudProgress };
-  for (const [qId, lq] of Object.entries(localProgress)) {
-    if (FORBIDDEN_KEYS.has(qId) || !lq || typeof lq !== 'object') continue;
-    const cq = cloudProgress[qId];
-    if (!cq) {
-      mergedProgress[qId] = lq;
-      continue;
-    }
-    const lSeen = Number(lq.lastSeen) || 0;
-    const cSeen = Number(cq.lastSeen) || 0;
-    const newer = lSeen >= cSeen ? lq : cq;
-    mergedProgress[qId] = {
-      attempts: Math.max(lq.attempts || 0, cq.attempts || 0),
-      correct: Math.max(lq.correct || 0, cq.correct || 0),
-      wrong: Math.max(lq.wrong || 0, cq.wrong || 0),
-      lastWrong: Boolean(newer.lastWrong),
-      bookmarked: Boolean(lq.bookmarked || cq.bookmarked),
-      lastSeen: Math.max(lSeen, cSeen),
-    };
-  }
-
-  // Merge exam history deduplicated by id (or timestamp+category+total)
-  const cloudExams = Array.isArray(cloudRow.exam_history) ? cloudRow.exam_history : [];
-  const localExams = Array.isArray(localState.examHistory) ? localState.examHistory : [];
-  const examMap = new Map();
-  for (const ex of [...cloudExams, ...localExams]) {
-    if (!ex) continue;
-    const key = ex.id || `${ex.date}_${ex.category}_${ex.total}_${ex.correct}`;
-    if (!examMap.has(key)) examMap.set(key, ex);
-  }
-  const mergedExams = Array.from(examMap.values())
-    .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
-    .slice(0, 60);
-
-  // Merge streak with 7-day inactivity reset enforcement (expired cloud streak never resurrects!)
   const today = todayKey();
-  const cs = evaluateStreakExpiry(cloudRow.streak, today);
-  const ls = evaluateStreakExpiry(localState.streak, today);
-  let mergedStreak = cs;
-  if ((ls.lastDay || '') > (cs.lastDay || '')) {
-    mergedStreak = ls;
-  } else if (ls.lastDay && ls.lastDay === cs.lastDay) {
-    mergedStreak = {
-      count: Math.max(ls.count || 0, cs.count || 0),
-      lastDay: ls.lastDay,
-      solvedToday: Math.max(ls.solvedToday || 0, cs.solvedToday || 0),
-    };
-  }
-  mergedStreak = evaluateStreakOnVisit(mergedStreak, today);
+  const cloudStreak = evaluateStreakOnVisit(evaluateStreakExpiry(cloudRow.streak, today), today);
 
-  const cloudHasData = Object.keys(cloudProgress).length > 0 || cloudExams.length > 0;
-
-  // Cross-device settings sync (Last-Write-Wins by settingsUpdatedAt so laptop <-> phone stay identical!)
   const cloudCfg = sanitizePlainObject(cloudRow.settings);
-  const localCfg = sanitizePlainObject(localState.settings);
   const cloudHasCfg = Object.keys(cloudCfg).length > 0;
+  const cloudRev = Number(cloudCfg.bgDefaultRev) || 0;
   const cloudTs =
     Math.max(0, Number(cloudCfg.settingsUpdatedAt) || 0) ||
     (cloudHasCfg && cloudRow.updated_at ? Date.parse(cloudRow.updated_at) || 1 : 0);
-  const localTs = Math.max(0, Number(localCfg.settingsUpdatedAt) || 0);
 
-  // Keep per-device live sound toggle strictly local to the active session
-  const localAudioOn = Boolean(localCfg.bgVideoSound);
-  const cloudRev = Number(cloudCfg.bgDefaultRev) || 0;
-  const localRev = Number(localCfg.bgDefaultRev) || 0;
-  const cloudWinsSettings =
-    cloudHasCfg && (cloudRev > localRev || (cloudRev === localRev && cloudTs >= localTs));
-  const mergedSettings = cloudWinsSettings
+  const resolvedSettings = cloudHasCfg
     ? {
         ...DEFAULT_STATE.settings,
-        ...localCfg,
         ...cloudCfg,
         bgMode: cloudRev < DEFAULT_BG_REV ? 'off' : cloudCfg.bgMode || 'off',
         bgQuality: sanitizeVideoQuality(cloudCfg.bgQuality),
         quizPanelOpacity: sanitizeQuizOpacity(cloudCfg.quizPanelOpacity),
-        bgVideoSound: localAudioOn,
+        bgVideoSound: Boolean(preserveLocalAudioOn),
         bgVideoVolume: sanitizeVideoVolume(cloudCfg.bgVideoVolume),
         customYoutubeBg: sanitizeCustomYoutubeBg(cloudCfg.customYoutubeBg),
         bgDefaultRev: DEFAULT_BG_REV,
         settingsUpdatedAt: cloudRev < DEFAULT_BG_REV ? Date.now() : cloudTs,
       }
     : {
-        ...DEFAULT_STATE.settings,
-        ...cloudCfg,
-        ...localCfg,
-        bgMode: localRev < DEFAULT_BG_REV ? 'off' : localCfg.bgMode || 'off',
-        bgQuality: sanitizeVideoQuality(localCfg.bgQuality),
-        quizPanelOpacity: sanitizeQuizOpacity(localCfg.quizPanelOpacity),
-        bgVideoSound: localAudioOn,
-        bgVideoVolume: sanitizeVideoVolume(localCfg.bgVideoVolume),
-        customYoutubeBg: sanitizeCustomYoutubeBg(localCfg.customYoutubeBg),
-        bgDefaultRev: DEFAULT_BG_REV,
-        settingsUpdatedAt: localRev < DEFAULT_BG_REV ? Date.now() : localTs,
+        ...normalizeSettings(currentSettings),
+        bgVideoSound: Boolean(preserveLocalAudioOn),
       };
 
   return {
-    ...localState,
-    category: cloudHasData && cloudRow.category ? cloudRow.category : localState.category,
-    progress: mergedProgress,
-    examHistory: mergedExams,
-    streak: mergedStreak,
-    settings: mergedSettings,
+    ...DEFAULT_STATE,
+    category: sanitizeCategory(cloudRow.category),
+    progress: cloudProgress,
+    examHistory: cloudExams,
+    ticketStatus: {},
+    streak: cloudStreak,
+    settings: resolvedSettings,
   };
 }
 
@@ -312,9 +319,9 @@ export function applyThemePreference(pref) {
 }
 
 export function usePdrStore(user = null, isBlocked = false) {
-  const [state, setState] = useState(loadInitial);
+  const [state, setState] = useState(loadGuestState);
   const [resolvedTheme, setResolvedTheme] = useState(() =>
-    applyThemePreference(loadInitial().settings.theme)
+    applyThemePreference(loadGuestState().settings.theme)
   );
   const [syncStatus, setSyncStatus] = useState('local'); // 'local' | 'syncing' | 'synced' | 'error'
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
@@ -322,6 +329,10 @@ export function usePdrStore(user = null, isBlocked = false) {
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  const activeUserIdRef = useRef(user?.id || null);
+  activeUserIdRef.current = user?.id || null;
+
+  const prevUserIdRef = useRef(null);
   const hydratedUserIdRef = useRef(null);
   const skipNextPushRef = useRef(false);
   const saveTimerRef = useRef(null);
@@ -329,10 +340,10 @@ export function usePdrStore(user = null, isBlocked = false) {
   const lastPullRef = useRef(0);
   const backoffUntilRef = useRef(0);
 
-  // Keep streak accurate across midnight / returning after days away even in a long-open tab
+  // Keep streak accurate across midnight / returning after days away (signed-in accounts only)
   useEffect(() => {
     const syncVisitStreak = () => {
-      if (document.hidden) return;
+      if (document.hidden || !activeUserIdRef.current) return;
       setState((s) => {
         const next = evaluateStreakOnVisit(s.streak);
         if (
@@ -353,12 +364,24 @@ export function usePdrStore(user = null, isBlocked = false) {
     };
   }, []);
 
-  // Persist locally on every update
+  // Persist UI preferences globally, and persist progress ONLY scoped to the currently signed-in account
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(
+        UI_PREFS_KEY,
+        JSON.stringify({
+          category: state.category,
+          settings: {
+            ...state.settings,
+            bgVideoSound: false,
+          },
+        })
+      );
+      if (user?.id && hydratedUserIdRef.current === user.id) {
+        localStorage.setItem(acctCacheKey(user.id), JSON.stringify(state));
+      }
     } catch {}
-  }, [state]);
+  }, [state, user?.id]);
 
   // Apply color scheme and listen for OS changes when in system mode
   useEffect(() => {
@@ -407,11 +430,14 @@ export function usePdrStore(user = null, isBlocked = false) {
     }
   }, [isBlocked]);
 
-  // Bi-directional automatic sync: pulls latest cloud row, merges non-destructively,
-  // and writes back ONLY if cloud row didn't exist yet or local had newer changes.
+  // Authoritative per-account cloud sync: pulls ONLY this user's cloud row and replaces state.
+  // Never leaks guest or previous-account results into another account!
   const syncFromCloud = useCallback(
     async (userId, isInitial = false) => {
       if (!supabase || !userId) return;
+      if (!isInitial && dirtyRef.current && !isBlocked) {
+        await pushStateToCloud(userId, stateRef.current);
+      }
       lastPullRef.current = Date.now();
       if (isInitial) setSyncStatus('syncing');
       try {
@@ -422,34 +448,41 @@ export function usePdrStore(user = null, isBlocked = false) {
           .maybeSingle();
 
         if (error) throw error;
+        // Abort if the user signed out or switched accounts while the request was in flight
+        if (activeUserIdRef.current !== userId) return;
 
-        const merged = mergeLocalAndCloudState(stateRef.current, data);
+        const nextState = buildAccountStateFromCloud(
+          data,
+          stateRef.current.settings,
+          Boolean(stateRef.current.settings?.bgVideoSound)
+        );
+
         const cloudSnapshot = data
           ? JSON.stringify({
-              c: data.category,
-              p: data.progress,
-              e: data.exam_history,
+              c: sanitizeCategory(data.category),
+              p: sanitizePlainObject(data.progress),
+              e: Array.isArray(data.exam_history) ? data.exam_history : [],
               s: data.streak,
               cfg: data.settings,
             })
           : '';
-        const mergedSnapshot = JSON.stringify({
-          c: sanitizeCategory(merged.category),
-          p: merged.progress,
-          e: merged.examHistory,
-          s: merged.streak,
-          cfg: merged.settings,
+        const nextSnapshot = JSON.stringify({
+          c: sanitizeCategory(nextState.category),
+          p: nextState.progress,
+          e: nextState.examHistory,
+          s: nextState.streak,
+          cfg: nextState.settings,
         });
 
-        const localChanged = JSON.stringify(stateRef.current) !== JSON.stringify(merged);
+        const localChanged = JSON.stringify(stateRef.current) !== JSON.stringify(nextState);
+        hydratedUserIdRef.current = userId;
         if (localChanged) {
           skipNextPushRef.current = true;
-          setState(merged);
+          setState(nextState);
         }
-        hydratedUserIdRef.current = userId;
 
-        if (!isBlocked && (!data || dirtyRef.current || mergedSnapshot !== cloudSnapshot)) {
-          await pushStateToCloud(userId, merged);
+        if (!isBlocked && (!data || nextSnapshot !== cloudSnapshot)) {
+          await pushStateToCloud(userId, nextState);
         } else {
           setSyncStatus('synced');
           setLastSyncedAt(Date.now());
@@ -461,31 +494,65 @@ export function usePdrStore(user = null, isBlocked = false) {
     [isBlocked, pushStateToCloud]
   );
 
-  // 1. Initial auto-hydration on sign-in + automatic background multi-device sync
+  // 1. Account lifecycle:
+  //    - Signed out (!user?.id): IMMEDIATELY reset all progress/exams/streak to 0 and purge account cache!
+  //    - Signed in (user.id): Load ONLY this account's cache/cloud row & keep synced across devices!
   useEffect(() => {
-    if (!user?.id || !supabase) {
+    const prevUid = prevUserIdRef.current;
+    const nextUid = user?.id || null;
+    prevUserIdRef.current = nextUid;
+
+    if (!nextUid || !supabase) {
+      clearTimeout(saveTimerRef.current);
       hydratedUserIdRef.current = null;
       dirtyRef.current = false;
       setSyncStatus('local');
       setLastSyncedAt(null);
+      try {
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        if (prevUid) localStorage.removeItem(acctCacheKey(prevUid));
+      } catch {}
+      // Reset results strictly to 0 whenever there is no active signed-in account
+      setState((s) => {
+        const hasAnyData =
+          Object.keys(s.progress || {}).length > 0 ||
+          (s.examHistory || []).length > 0 ||
+          (s.streak?.count || 0) > 0 ||
+          (s.streak?.solvedToday || 0) > 0;
+        if (!hasAnyData) return s;
+        return {
+          ...DEFAULT_STATE,
+          category: s.category,
+          progress: {},
+          examHistory: [],
+          ticketStatus: {},
+          streak: { count: 0, lastDay: null, solvedToday: 0 },
+          settings: s.settings,
+        };
+      });
       return;
     }
 
-    if (hydratedUserIdRef.current !== user.id) {
-      syncFromCloud(user.id, true);
+    if (hydratedUserIdRef.current !== nextUid) {
+      clearTimeout(saveTimerRef.current);
+      dirtyRef.current = false;
+      // Immediately switch UI to this specific account's cache (or clean 0) before cloud responds
+      skipNextPushRef.current = true;
+      setState((s) => loadAccountCache(nextUid, s));
+      syncFromCloud(nextUid, true);
     }
 
     const pullIfStale = () => {
       if (document.hidden || !navigator.onLine) return;
       if (Date.now() - lastPullRef.current < 2500) return;
-      syncFromCloud(user.id, false);
+      syncFromCloud(nextUid, false);
     };
 
     const onVisibility = () => {
       if (document.hidden) {
         if (dirtyRef.current && !isBlocked) {
           clearTimeout(saveTimerRef.current);
-          pushStateToCloud(user.id, stateRef.current);
+          pushStateToCloud(nextUid, stateRef.current);
         }
       } else {
         pullIfStale();
@@ -494,9 +561,9 @@ export function usePdrStore(user = null, isBlocked = false) {
 
     const onOnline = () => {
       if (dirtyRef.current && !isBlocked) {
-        pushStateToCloud(user.id, stateRef.current);
+        pushStateToCloud(nextUid, stateRef.current);
       } else {
-        syncFromCloud(user.id, false);
+        syncFromCloud(nextUid, false);
       }
     };
 
@@ -548,6 +615,8 @@ export function usePdrStore(user = null, isBlocked = false) {
   }, []);
 
   const recordAnswer = useCallback((questionId, isCorrect) => {
+    // Only record persistent answers & streak for signed-in accounts (guest results stay 0)
+    if (!activeUserIdRef.current) return;
     setState((s) => {
       const prev = s.progress[questionId] || {
         attempts: 0,
@@ -592,6 +661,8 @@ export function usePdrStore(user = null, isBlocked = false) {
   }, []);
 
   const toggleBookmark = useCallback((questionId) => {
+    // Bookmarks belong strictly to the signed-in account
+    if (!activeUserIdRef.current) return;
     setState((s) => {
       const prev = s.progress[questionId] || {
         attempts: 0,
@@ -612,6 +683,8 @@ export function usePdrStore(user = null, isBlocked = false) {
   }, []);
 
   const recordExamResult = useCallback((result) => {
+    // Exam history belongs strictly to the signed-in account
+    if (!activeUserIdRef.current) return;
     setState((s) => ({
       ...s,
       examHistory: [
@@ -632,6 +705,7 @@ export function usePdrStore(user = null, isBlocked = false) {
   }, [state]);
 
   const importProgress = useCallback((jsonText) => {
+    if (!activeUserIdRef.current) return false;
     try {
       const parsed = JSON.parse(jsonText);
       if (!parsed || typeof parsed !== 'object') return false;
