@@ -1376,6 +1376,7 @@ h2[tabindex="-1"]:focus {
   color: rgba(248, 250, 252, 0.86);
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.48);
   max-inline-size: 48ch;
+  text-wrap: pretty;
 }
 
 .stage-actions {
