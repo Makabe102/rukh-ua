@@ -159,6 +159,12 @@ h2[tabindex="-1"]:focus {
   background: radial-gradient(circle at 50% -10%, var(--signal-amber-soft), transparent 55%),
     var(--bg-canvas);
 }
+:root[data-theme="light"] .scene3d-fallback {
+  background:
+    radial-gradient(circle at 74% -6%, rgba(29, 91, 184, 0.11), transparent 52%),
+    radial-gradient(circle at 16% 12%, rgba(255, 255, 255, 0.86), transparent 54%),
+    var(--bg-canvas);
+}
 
 .video-bg-wrap {
   position: fixed;
@@ -4622,10 +4628,17 @@ dialog::backdrop {
   text-shadow: none;
 }
 :root[data-theme="light"] .bg-mode-off .brand-tag,
-:root[data-theme="light"] .bg-mode-off .stage-title-sub,
 :root[data-theme="light"] .bg-mode-off .stage-lead,
 :root[data-theme="light"] .bg-mode-off .stage-spec-item span {
   color: var(--ink-secondary);
+  text-shadow: none;
+}
+:root[data-theme="light"] .bg-mode-off .stage-title-sub {
+  color: #16498f;
+  background: linear-gradient(118deg, #133c78 0%, #1d5bb8 58%, #0284c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   text-shadow: none;
 }
 :root[data-theme="light"] .bg-mode-off .brand-divider,
