@@ -40,6 +40,7 @@ import { LaunchScreen } from './components/LaunchScreen';
 import { MobileBottomBar } from './components/MobileBottomBar';
 import { AccountModal, GoogleLogoSvg } from './components/AccountModal';
 import { BlockedOverlay } from './components/BlockedOverlay';
+import { CommandPalette } from './components/CommandPalette';
 import { DashboardView } from './views/DashboardView';
 
 // Lazy-load Three.js 3D highway & secondary views so initial load skips ~650 kB+ of unused JS!
@@ -137,7 +138,10 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [catSheetOpen, setCatSheetOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const [accountModalTick, setAccountModalTick] = useState(0);
+  const navRef = useRef(null);
+  const [navPill, setNavPill] = useState({ x: 0, w: 0, ready: false });
   const [settingsTab, setSettingsTab] = useState('general'); // 'general' | 'background'
   const [ytInput, setYtInput] = useState('');
   const [ytError, setYtError] = useState('');
@@ -227,6 +231,73 @@ export default function App() {
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [view]);
+
+  // Fluid Spring Sliding Pill position synced to active desktop nav tab
+  useEffect(() => {
+    const updatePill = () => {
+      const nav = navRef.current;
+      if (!nav) return;
+      const activeBtn = nav.querySelector('.nav-link.is-active');
+      if (!activeBtn) {
+        setNavPill((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+        return;
+      }
+      setNavPill({
+        x: activeBtn.offsetLeft,
+        w: activeBtn.offsetWidth,
+        ready: true,
+      });
+    };
+    updatePill();
+    window.addEventListener('resize', updatePill);
+    return () => window.removeEventListener('resize', updatePill);
+  }, [view, navItems.length]);
+
+  // Global Ctrl+K / ⌘K Command Palette shortcut (Linear / Raycast standard)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (settingsDlgRef.current?.open) settingsDlgRef.current.close();
+        if (accountDlgRef.current?.open) accountDlgRef.current.close();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Zero-re-render GPU pointer spotlight on desktop interactive glass panels
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    let raf = 0;
+    let lastEvent = null;
+    const updateSpot = () => {
+      raf = 0;
+      const e = lastEvent;
+      if (!e || !(e.target instanceof Element)) return;
+      const card = e.target.closest('.spotlight-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--spot-x', `${Math.round(e.clientX - rect.left)}px`);
+      card.style.setProperty('--spot-y', `${Math.round(e.clientY - rect.top)}px`);
+    };
+    const onMove = (e) => {
+      lastEvent = e;
+      if (!raf) raf = requestAnimationFrame(updateSpot);
+    };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      document.removeEventListener('pointermove', onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
 
   // Load official GSC PDF question bank
   useEffect(() => {
@@ -557,7 +628,16 @@ export default function App() {
             <BrandLogo compact />
           </button>
 
-          <nav className="main-nav" aria-label="Основна навігація">
+          <nav ref={navRef} className="main-nav" aria-label="Основна навігація">
+            <span
+              className="nav-sliding-pill"
+              aria-hidden="true"
+              style={{
+                width: `${navPill.w}px`,
+                transform: `translate3d(${navPill.x}px, 0, 0)`,
+                opacity: navPill.ready ? 1 : 0,
+              }}
+            />
             {navItems.map((item) => {
               const isActive = view === item.id;
               return (
@@ -578,6 +658,17 @@ export default function App() {
           </nav>
 
           <div className="header-actions">
+            <button
+              type="button"
+              className="cmd-trigger-pill"
+              onClick={() => setCmdOpen(true)}
+              aria-label="Швидкий пошук команд і розділів (Ctrl+K)"
+              title="Швидкий перехід і пошук (Ctrl+K)"
+            >
+              <Search size={14} aria-hidden="true" />
+              <span className="cmd-trigger-text">Пошук</span>
+              <kbd className="cmd-kbd">Ctrl K</kbd>
+            </button>
             <button
               type="button"
               className="cat-header-pill font-mono"
@@ -939,6 +1030,26 @@ export default function App() {
         </footer>
       )}
 
+      {/* Linear/Raycast-grade Ctrl+K Command Palette */}
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        category={state.category}
+        topics={topics}
+        telemetry={telemetry}
+        resolvedTheme={resolvedTheme}
+        allQuestions={questions}
+        onSelectCategory={setCategory}
+        onNavigate={navigateTo}
+        onStartOfficialExam={startOfficialExam}
+        onStartSmartMix={startSmartMix}
+        onStartMarathon={startMarathon}
+        onStartMistakes={startMistakes}
+        onStartTopic={startTopic}
+        onToggleTheme={quickToggleTheme}
+        onOpenSettings={() => openSettingsModal('background')}
+      />
+
       {/* Native <dialog> Google Account & Readiness Profile */}
       <AccountModal
         dialogRef={accountDlgRef}
@@ -1151,6 +1262,45 @@ export default function App() {
                     <span>{ytError}</span>
                   </div>
                 )}
+
+                <div className="yt-presets-grid" aria-label="Готові пресети відеофону">
+                  <button
+                    type="button"
+                    className={`yt-preset-card ${!state.settings.customYoutubeBg?.videoId ? 'is-active' : ''}`}
+                    onClick={handleResetYoutubeBg}
+                  >
+                    <img src={buildYoutubeThumbUrl('x4Po5UKQKFo')} alt="" className="yt-preset-thumb" />
+                    <div className="yt-preset-copy">
+                      <strong>Київ 4K POV</strong>
+                      <span className="font-mono">02:40 – 21:00</span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`yt-preset-card ${
+                      state.settings.customYoutubeBg?.videoId === 'RHQMl7SLp8s' ? 'is-active' : ''
+                    }`}
+                    onClick={() => {
+                      setYtError('');
+                      setYtInput('https://youtu.be/RHQMl7SLp8s?t=290');
+                      updateSettings({
+                        bgMode: 'video',
+                        customYoutubeBg: {
+                          videoId: 'RHQMl7SLp8s',
+                          startSec: 290,
+                          url: 'https://youtu.be/RHQMl7SLp8s?t=290',
+                        },
+                      });
+                    }}
+                  >
+                    <img src={buildYoutubeThumbUrl('RHQMl7SLp8s')} alt="" className="yt-preset-thumb" />
+                    <div className="yt-preset-copy">
+                      <strong>Гірський дрифт 4K</strong>
+                      <span className="font-mono">з 04:50</span>
+                    </div>
+                  </button>
+                </div>
 
                 {state.settings.customYoutubeBg?.videoId ? (
                   <div className="yt-bg-active">

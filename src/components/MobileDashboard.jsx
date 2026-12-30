@@ -21,6 +21,7 @@ import {
   TramFront,
 } from 'lucide-react';
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
+import { ReadinessGauge } from './ReadinessGauge';
 
 const CATEGORY_ICONS = {
   A: Motorbike,
@@ -112,7 +113,7 @@ export function MobileDashboard({
         </div>
       </section>
 
-      {/* 2. Precision Mobile Driver Instrument Cluster (Zero nested boxes, zero eyebrow clutter) */}
+      {/* 2. Precision Mobile Driver Instrument Cluster (Calibrated Telemetry Dial + Exam Lamps) */}
       <section className="m-cockpit-card" aria-label="Статус підготовки та швидкий старт">
         <button
           type="button"
@@ -120,55 +121,48 @@ export function MobileDashboard({
           onClick={() => onNavigate('analytics')}
           aria-label="Детальна аналітика готовності"
         >
-          <div className="m-gauge-top">
-            <div className="m-gauge-readout">
-              <span className="m-gauge-pct font-mono">{telemetry.readinessDisplay}</span>
-              <span className="m-gauge-status">{readinessLabel}</span>
-            </div>
-
-            <div className="m-gauge-right">
-              <div
-                className="m-lamps-dots"
-                aria-label={`Складено ${examPasses} з 3 іспитів підряд`}
-              >
-                {[1, 2, 3].map((step) => (
-                  <span
-                    key={step}
-                    className={`m-lamp ${
-                      telemetry.examBonusUnlocked || examPasses >= step ? 'is-lit' : ''
-                    }`}
-                  />
-                ))}
-              </div>
-              <span className="m-row-chevron-wrap" aria-hidden="true">
-                <ChevronRight size={15} />
-              </span>
-            </div>
-          </div>
-
-          {/* 80/20 Split Gauge Bar */}
-          <div className="m-gauge-bar" aria-hidden="true">
-            <div
-              className="m-gauge-bar-fill"
-              style={{
-                width: `${
-                  telemetry.questionsPct > 0 ? Math.max(telemetry.questionsPct, 1.5) : 0
-                }%`,
-              }}
+          <div className="m-gauge-modern-row">
+            <ReadinessGauge
+              readinessPct={telemetry.readinessPct}
+              readinessDisplay={telemetry.readinessDisplay}
+              questionsPct={telemetry.questionsPct}
+              examBonusUnlocked={telemetry.examBonusUnlocked}
+              label={readinessLabel}
+              size="sm"
             />
-            {telemetry.examBonusUnlocked && (
-              <div className="m-gauge-bar-bonus" style={{ width: '20%' }} />
-            )}
-            <span className="m-gauge-bar-tick" />
-          </div>
 
-          <div className="m-gauge-formula font-mono">
-            <span>
-              База <strong>{telemetry.questionsPctDisplay}</strong> / 80%
-            </span>
-            <span className={telemetry.examBonusUnlocked ? 'text-emerald' : ''}>
-              Іспити <strong>{examPasses}/3</strong> ({telemetry.examBonusUnlocked ? '+20% ✓' : '+20%'})
-            </span>
+            <div className="m-gauge-modern-info">
+              <div className="m-gauge-modern-head">
+                <span className="m-gauge-modern-status">{readinessLabel}</span>
+                <div className="m-gauge-right">
+                  <div
+                    className="m-lamps-dots"
+                    aria-label={`Складено ${examPasses} з 3 іспитів підряд`}
+                  >
+                    {[1, 2, 3].map((step) => (
+                      <span
+                        key={step}
+                        className={`m-lamp ${
+                          telemetry.examBonusUnlocked || examPasses >= step ? 'is-lit' : ''
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="m-row-chevron-wrap" aria-hidden="true">
+                    <ChevronRight size={15} />
+                  </span>
+                </div>
+              </div>
+
+              <div className="m-gauge-modern-sub font-mono">
+                <span>
+                  База <strong>{telemetry.questionsPctDisplay}</strong>/80%
+                </span>
+                <span className={telemetry.examBonusUnlocked ? 'text-emerald' : ''}>
+                  Іспити <strong>{examPasses}/3</strong> ({telemetry.examBonusUnlocked ? '+20% ✓' : '+20%'})
+                </span>
+              </div>
+            </div>
           </div>
         </button>
 

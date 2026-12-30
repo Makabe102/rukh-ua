@@ -600,7 +600,16 @@ export function QuizView({
       </nav>
 
       {/* Main Question Stage */}
-      <section className={`quiz-stage glass-panel ${hasImages ? 'has-media' : 'text-only'}`}>
+      <section
+        key={currentQ.id + '_' + currentIdx}
+        className={`quiz-stage glass-panel quiz-q-animate ${hasImages ? 'has-media' : 'text-only'}`}
+      >
+        <div className="quiz-progress-hairline" aria-hidden="true">
+          <div
+            className="quiz-progress-hairline-fill"
+            style={{ width: `${Math.round(((currentIdx + 1) / Math.max(1, questions.length)) * 100)}%` }}
+          />
+        </div>
         {hasImages && (
           <div className="quiz-media-col">
             <div className="quiz-media-frame">

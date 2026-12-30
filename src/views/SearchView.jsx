@@ -25,10 +25,13 @@ export function SearchView({ allQuestions, category, onStartCustomQuiz }) {
 
   return (
     <div className="view-stack">
-      <section className="page-hero glass-panel">
-        <span className="eyebrow">ПОШУК ПО ОФІЦІЙНОМУ PDF ГСЦ МВС</span>
+      <section className="page-hero glass-panel spotlight-card">
+        <div className="page-meta-row">
+          <span className="page-meta-pill is-accent font-mono">Офіційний PDF ГСЦ МВС</span>
+          <span className="page-meta-pill font-mono">{allQuestions.length.toLocaleString('uk-UA')} питань</span>
+        </div>
         <h1 className="page-title" id="view-heading" tabIndex={-1}>
-          Миттєвий пошук по {allQuestions.length} питаннях
+          Миттєвий пошук по базі ПДР
         </h1>
         <p className="page-desc">
           Шукайте будь-яке словосполучення з тестів («обгін», «трамвай», «50 км», «переїзд», «знак»)

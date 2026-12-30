@@ -11,8 +11,11 @@ export function CheatSheetView() {
 
   return (
     <div className="view-stack">
-      <section className="page-hero glass-panel">
-        <span className="eyebrow">ЕКСПРЕС-ДОВІДНИК ПЕРЕД ТСЦ МВС</span>
+      <section className="page-hero glass-panel spotlight-card">
+        <div className="page-meta-row">
+          <span className="page-meta-pill is-accent font-mono">ТСЦ МВС · 5 хв до іспиту</span>
+          <span className="page-meta-pill font-mono">{CHEATSHEET_SECTIONS.length} блоків</span>
+        </div>
         <h1 className="page-title" id="view-heading" tabIndex={-1}>
           Шпаргалка «Ключові цифри ПДР»
         </h1>
@@ -44,7 +47,7 @@ export function CheatSheetView() {
 
       <div className="cheat-grid">
         {visible.map((sec) => (
-          <section key={sec.id} className={`cheat-card glass-panel accent-${sec.accent}`}>
+          <section key={sec.id} className={`cheat-card glass-panel spotlight-card accent-${sec.accent}`}>
             <div className="cheat-card-head">
               <h2>{sec.title}</h2>
               <span className="pill font-mono">{sec.badge}</span>

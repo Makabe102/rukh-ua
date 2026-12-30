@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { DRIVING_CATEGORIES, filterTopicsForCategory } from '../data/pdrReference';
 import { formatTimeMMSS } from '../utils/examBuilder';
+import { ReadinessGauge } from '../components/ReadinessGauge';
 
 export function AnalyticsView({
   allQuestions,
@@ -52,12 +53,26 @@ export function AnalyticsView({
       });
   }, [topics, allQuestions, category, progress]);
 
+  const readinessLabel =
+    telemetry.readinessPct >= 100
+      ? 'Ідеальна готовність'
+      : telemetry.readinessPct >= 80
+      ? 'Готові до ТСЦ'
+      : telemetry.readinessPct >= 45
+      ? 'Впевнений темп'
+      : telemetry.mastered > 0 || telemetry.examBonusUnlocked
+      ? 'Набір темпу'
+      : 'Старт підготовки';
+
   return (
     <div className="view-stack">
-      <section className="page-hero glass-panel">
-        <div className="page-hero-top">
-          <div>
-            <span className="eyebrow">ТЕЛЕМЕТРІЯ ТА ГОТОВНІСТЬ · КАТЕГОРІЯ {activeCat.code}</span>
+      <section className="page-hero glass-panel spotlight-card">
+        <div className="analytics-hero-flex">
+          <div className="analytics-hero-copy">
+            <div className="page-meta-row">
+              <span className="page-meta-pill is-accent font-mono">Категорія {activeCat.code}</span>
+              <span className="page-meta-pill font-mono">80% база + 20% іспити</span>
+            </div>
             <h1 className="page-title" id="view-heading" tabIndex={-1}>
               Аналітика підготовки до іспиту
             </h1>
@@ -65,6 +80,17 @@ export function AnalyticsView({
               Відстежуйте індекс готовності, слабкі розділи та історію офіційних спроб. Прогрес
               автоматично синхронізується з вашим Google-акаунтом на всіх пристроях.
             </p>
+          </div>
+
+          <div className="analytics-hero-dial">
+            <ReadinessGauge
+              readinessPct={telemetry.readinessPct}
+              readinessDisplay={telemetry.readinessDisplay}
+              questionsPct={telemetry.questionsPct}
+              examBonusUnlocked={telemetry.examBonusUnlocked}
+              label={readinessLabel}
+              size="lg"
+            />
           </div>
         </div>
       </section>

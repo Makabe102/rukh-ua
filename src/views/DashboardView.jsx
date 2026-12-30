@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
 import { MobileDashboard } from '../components/MobileDashboard';
+import { ReadinessGauge } from '../components/ReadinessGauge';
 
 const CATEGORY_ICONS = {
   A: Motorbike,
@@ -97,17 +98,17 @@ export function DashboardView({
             =================================================================== */}
         <section className="stage-hero">
           <div className="stage-hero-left">
-            <h1 className="stage-title" tabIndex={-1} id="view-heading">
+            <h1 className="stage-title hero-choreo-lead" tabIndex={-1} id="view-heading">
               Склади іспит ПДР
               <span className="stage-title-sub">з першої спроби</span>
             </h1>
 
-            <p className="stage-lead">
+            <p className="stage-lead hero-choreo-support">
               Офіційна база ГСЦ МВС 2025 року з оригінальними ілюстраціями, точним симулятором
               іспиту та інтерактивним тренажером регулювальника.
             </p>
 
-            <div className="stage-actions">
+            <div className="stage-actions hero-choreo-actions">
               <button
                 type="button"
                 className="btn btn-hero-primary btn-lg"
@@ -125,7 +126,7 @@ export function DashboardView({
             </div>
 
             {/* Clean Hairline Specification Bar (tabular numbers, zero middle-dot spam) */}
-            <div className="stage-spec-bar">
+            <div className="stage-spec-bar hero-choreo-spec">
               <div className="stage-spec-item">
                 <strong className="font-mono">{totalBankCount.toLocaleString('uk-UA')}</strong>
                 <span>питань ГСЦ</span>
@@ -151,9 +152,9 @@ export function DashboardView({
             </div>
           </div>
 
-          {/* RIGHT: Precision Automotive Instrument Cluster (Flat glass + crisp hairlines, zero nested boxes) */}
+          {/* RIGHT: Precision Automotive Instrument Cluster (Calibrated Telemetry Arc + 3x2 Selector) */}
           <aside
-            className="cockpit-card glass-panel"
+            className="cockpit-card glass-panel spotlight-card hero-choreo-cluster"
             aria-label="Вибір категорії та статус підготовки"
           >
             <div className="cockpit-card-head">
@@ -193,20 +194,28 @@ export function DashboardView({
               })}
             </div>
 
-            {/* Hairline-Separated Readiness Gauge (Zero nested rounded box!) */}
-            <div className="cockpit-gauge-zone">
-              <div className="cockpit-gauge-top">
-                <div className="cockpit-gauge-readout">
-                  <span className="cockpit-gauge-pct font-mono">{telemetry.readinessDisplay}</span>
-                  <span className="cockpit-gauge-status">{readinessLabel}</span>
+            {/* Signature Calibrated Automotive Telemetry Dial (0-80% Base + 20% 3-Exam Bonus) */}
+            <div className="cockpit-dial-stage">
+              <ReadinessGauge
+                readinessPct={telemetry.readinessPct}
+                readinessDisplay={telemetry.readinessDisplay}
+                questionsPct={telemetry.questionsPct}
+                examBonusUnlocked={telemetry.examBonusUnlocked}
+                label={readinessLabel}
+                size="md"
+              />
+
+              <div className="cockpit-dial-meta">
+                <div className="cockpit-dial-row font-mono">
+                  <span>База ГСЦ</span>
+                  <strong>{telemetry.questionsPctDisplay} / 80%</strong>
                 </div>
 
-                {/* 3-Exam Streak Indicator Lamps (+20% bonus) */}
                 <div
-                  className="cockpit-lamps"
+                  className="cockpit-dial-row font-mono"
                   title={`Складіть офіційний іспит 3 рази підряд для +20% готовності (зараз ${examPasses}/3)`}
                 >
-                  <span className="cockpit-lamps-lbl">3 іспити</span>
+                  <span>3 іспити</span>
                   <div className="cockpit-lamps-dots" aria-label={`Складено ${examPasses} з 3 іспитів підряд`}>
                     {[1, 2, 3].map((step) => (
                       <span
@@ -218,36 +227,17 @@ export function DashboardView({
                     ))}
                   </div>
                 </div>
-              </div>
 
-              <div
-                className="cockpit-bar cockpit-bar-split"
-                title={`Питання категорії ${activeCat.code}: ${telemetry.questionsPctDisplay} із 80% · 3 іспити підряд: +${telemetry.examBonusPct}%`}
-              >
-                <div
-                  className="cockpit-bar-fill"
-                  style={{
-                    width: `${
-                      telemetry.questionsPct > 0 ? Math.max(telemetry.questionsPct, 1.2) : 0
-                    }%`,
-                  }}
-                />
-                {telemetry.examBonusUnlocked && (
-                  <div className="cockpit-bar-bonus" style={{ width: '20%' }} />
-                )}
-                <span className="cockpit-bar-tick" aria-hidden="true" />
+                <div className="cockpit-dial-row font-mono">
+                  <span>Бонус</span>
+                  <strong className={telemetry.examBonusUnlocked ? 'text-emerald' : ''}>
+                    {telemetry.examBonusUnlocked ? '+20% ✓' : `${examPasses}/3 (+20%)`}
+                  </strong>
+                </div>
               </div>
+            </div>
 
-              <div className="cockpit-formula-row font-mono">
-                <span>
-                  База: <strong>{telemetry.questionsPctDisplay}</strong> / 80%
-                </span>
-                <span className={telemetry.examBonusUnlocked ? 'text-emerald' : ''}>
-                  Іспити: <strong>{examPasses}/3</strong> ({telemetry.examBonusUnlocked ? '+20% ✓' : '+20%'})
-                </span>
-              </div>
-
-              <div className="cockpit-stats-row">
+            <div className="cockpit-stats-row">
                 <div className="cockpit-stat">
                   <span className="cockpit-stat-val font-mono">
                     {telemetry.mastered.toLocaleString('uk-UA')}
@@ -275,7 +265,6 @@ export function DashboardView({
                   <span className="cockpit-stat-lbl">Помилки</span>
                 </button>
               </div>
-            </div>
 
             {/* Crisp 3-Action Footer Dock */}
             <div className="cockpit-quick-links">
@@ -312,7 +301,7 @@ export function DashboardView({
 
           {/* Row A: Flagship TSC Exam Spotlight (1.38fr) + Adaptive Personal Focus Rail (1fr) */}
           <div className="command-bento-top">
-            <article className="bento-exam-spotlight glass-panel">
+            <article className="bento-exam-spotlight glass-panel spotlight-card">
               <div className="bento-exam-head">
                 <div className="bento-exam-title-group">
                   <span className="mode-icon is-amber" aria-hidden="true">
@@ -368,7 +357,7 @@ export function DashboardView({
             </article>
 
             {/* Unified Personal Focus Rail (Hairline-divided rows, zero nested cards!) */}
-            <div className="bento-focus-rail glass-panel" role="group" aria-label="Персональні тренування">
+            <div className="bento-focus-rail glass-panel spotlight-card" role="group" aria-label="Персональні тренування">
               <button type="button" className="focus-rail-row" onClick={onStartSmartMix}>
                 <span className="focus-rail-ic is-cyan" aria-hidden="true">
                   <Sparkles size={17} />
@@ -441,7 +430,7 @@ export function DashboardView({
           <div className="bento-mastery-row">
             <button
               type="button"
-              className="mastery-tile glass-panel"
+              className="mastery-tile glass-panel spotlight-card"
               onClick={() => onNavigate('topics')}
             >
               <div className="mastery-tile-top">
@@ -468,7 +457,7 @@ export function DashboardView({
               </div>
             </button>
 
-            <button type="button" className="mastery-tile glass-panel" onClick={onStartMarathon}>
+            <button type="button" className="mastery-tile glass-panel spotlight-card" onClick={onStartMarathon}>
               <div className="mastery-tile-top">
                 <span className="mode-icon is-emerald" aria-hidden="true">
                   <InfinityIcon size={19} />
@@ -496,7 +485,7 @@ export function DashboardView({
 
             <button
               type="button"
-              className="mastery-tile glass-panel"
+              className="mastery-tile glass-panel spotlight-card"
               onClick={onStartInstructorExam}
             >
               <div className="mastery-tile-top">
@@ -530,7 +519,7 @@ export function DashboardView({
             </h2>
           </div>
 
-          <div className="workbench-slab glass-panel">
+          <div className="workbench-slab glass-panel spotlight-card">
             <button
               type="button"
               className="workbench-col"

@@ -49,12 +49,15 @@ export function TopicsView({
 
   return (
     <div className="view-stack">
-      <section className="page-hero glass-panel">
+      <section className="page-hero glass-panel spotlight-card">
         <div className="page-hero-top">
           <div>
-            <span className="eyebrow">НАВЧАННЯ ЗА ТЕМАМИ ГСЦ МВС</span>
+            <div className="page-meta-row">
+              <span className="page-meta-pill is-accent font-mono">Категорія {activeCat.code}</span>
+              <span className="page-meta-pill font-mono">{visibleTopics.length} розділів</span>
+            </div>
             <h1 className="page-title" id="view-heading" tabIndex={-1}>
-              Усі розділи для категорії {activeCat.code}
+              Усі розділи ПДР
             </h1>
             <p className="page-desc">
               Вивчайте правила послідовно розділ за розділом або тренуйте лише непройдені чи
@@ -94,7 +97,7 @@ export function TopicsView({
           return (
             <article
               key={t.id}
-              className={`topic-card glass-panel ${index >= 6 ? 'defer-card' : ''}`}
+              className={`topic-card glass-panel spotlight-card ${index >= 6 ? 'defer-card' : ''}`}
             >
               <div className="topic-card-top">
                 <span className={`topic-code font-mono ${isSpecial ? 'is-special' : ''}`}>
