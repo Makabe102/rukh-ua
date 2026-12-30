@@ -8,6 +8,7 @@ export function TopicsView({
   category,
   progress,
   onStartTopic,
+  onOpenTopicPage,
 }) {
   const [query, setQuery] = useState('');
   const [showAll65, setShowAll65] = useState(false);
@@ -113,7 +114,18 @@ export function TopicsView({
                 </div>
               </div>
 
-              <h2 className="topic-title">{t.shortTitle}</h2>
+              <h2 className="topic-title">
+                <a
+                  href={`/tema/${String(t.code).replace(/\./g, '-').toLowerCase()}`}
+                  className="topic-title-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenTopicPage?.(String(t.code).replace(/\./g, '-').toLowerCase());
+                  }}
+                >
+                  {t.shortTitle}
+                </a>
+              </h2>
 
               <div className="topic-progress-wrap">
                 <div className="topic-progress-row font-mono">

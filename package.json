@@ -6,7 +6,7 @@
   "description": "РУХ — Сучасна платформа підготовки до теоретичного іспиту ПДР України за офіційною базою ГСЦ МВС",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prerender_seo.mjs",
     "preview": "vite preview --host --port 4173",
     "extract": "node scripts/extract_pdf_bank.mjs && node scripts/match_answers.mjs"
   },

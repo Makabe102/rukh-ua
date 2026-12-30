@@ -52,6 +52,8 @@ export function DashboardView({
   onStartMarathon,
   onStartMistakes,
   onStartBookmarks,
+  onOpenTopicPage,
+  onOpenCategoryPage,
   onNavigate,
 }) {
   const activeCat = DRIVING_CATEGORIES.find((c) => c.id === category) || DRIVING_CATEGORIES[0];
@@ -581,7 +583,79 @@ export function DashboardView({
         </section>
 
         {/* ===================================================================
-            4. FAQ ACCORDION (Matches FAQPage JSON-LD schema for Google Rich Results)
+            4. CRAWLABLE SEO HUB (Categories + Top PDD Topics Internal Links)
+            =================================================================== */}
+        <section aria-labelledby="seo-hub-heading" className="home-section">
+          <div className="section-head section-head-cinema">
+            <h2 id="seo-hub-heading" className="section-title-cinema">
+              Популярні теми та категорії ПДР
+            </h2>
+          </div>
+
+          <div className="seo-hub-card glass-panel">
+            <div className="seo-hub-group">
+              <span className="seo-hub-label font-mono">Тести ПДР по категоріях</span>
+              <div className="seo-hub-pills">
+                {DRIVING_CATEGORIES.map((cat) => (
+                  <a
+                    key={cat.id}
+                    href={`/kategoria/${cat.id.toLowerCase()}`}
+                    className={`seo-hub-link ${cat.id === category ? 'is-active' : ''}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenCategoryPage ? onOpenCategoryPage(cat.id) : onSelectCategory(cat.id);
+                    }}
+                  >
+                    Категорія {cat.code} · {cat.name}
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div className="seo-hub-group">
+              <span className="seo-hub-label font-mono">Найпопулярніші розділи іспиту</span>
+              <div className="seo-hub-pills">
+                {[
+                  { slug: '33', label: '33. Дорожні знаки (357 пит.)' },
+                  { slug: '16-2', label: '16.2. Нерегульовані перехрестя' },
+                  { slug: '15', label: '15. Зупинка і стоянка' },
+                  { slug: '8-1', label: '8.1. Світлофори й регулювальник' },
+                  { slug: '14', label: '14. Обгін' },
+                  { slug: '12', label: '12. Швидкість руху' },
+                  { slug: '20', label: '20. Залізничні переїзди' },
+                  { slug: '37', label: '37. Домедична допомога' },
+                  { slug: '34', label: '34. Дорожня розмітка' },
+                  { slug: '35', label: '35. Безпечне водіння' },
+                ].map((item) => (
+                  <a
+                    key={item.slug}
+                    href={`/tema/${item.slug}`}
+                    className="seo-hub-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenTopicPage?.(item.slug);
+                    }}
+                  >
+                    {item.label}
+                  </a>
+                ))}
+                <a
+                  href="/topics"
+                  className="seo-hub-link is-all"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('topics');
+                  }}
+                >
+                  Усі 65 тем ПДР →
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ===================================================================
+            5. FAQ ACCORDION (Matches FAQPage JSON-LD schema for Google Rich Results)
             =================================================================== */}
         <section aria-labelledby="faq-heading" className="home-section faq-section">
           <div className="section-head section-head-cinema">

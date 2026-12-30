@@ -73,6 +73,48 @@ const AdminView = lazy(() =>
 const LegalView = lazy(() =>
   import('./views/LegalView').then((m) => ({ default: m.LegalView }))
 );
+const TopicLandingView = lazy(() =>
+  import('./views/TopicLandingView').then((m) => ({ default: m.TopicLandingView }))
+);
+
+const CATEGORY_SEO_META = {
+  A: {
+    path: '/kategoria/a',
+    title: 'Тести ПДР категорія A1, A (мотоцикли і мопеди) онлайн безкоштовно | РУХ ПДР',
+    description:
+      'Безкоштовні тести ПДР України для категорій A1 та A (мопеди і мотоцикли): актуальні питання ГСЦ МВС, симулятор іспиту (20 хв, до 2 помилок) та тренажер регулювальника.',
+  },
+  B: {
+    path: '/kategoria/b',
+    title: 'Тести ПДР категорія B, B1 (легкові авто) онлайн безкоштовно | РУХ ПДР',
+    description:
+      'Найпопулярніші тести ПДР України категорії B та B1: 1 762 актуальних питання ГСЦ МВС, реалістичний симулятор іспиту як у ГСЦ, робота над помилками та шпаргалка.',
+  },
+  C: {
+    path: '/kategoria/c',
+    title: 'Тести ПДР категорія C1, C (вантажні авто) онлайн безкоштовно | РУХ ПДР',
+    description:
+      'Тести ПДР України для категорій C1 та C (вантажівки понад 3,5 т): повна база питань ГСЦ МВС, спеціальний блок будови та безпеки вантажівок, симулятор іспиту онлайн.',
+  },
+  D: {
+    path: '/kategoria/d',
+    title: 'Тести ПДР категорія D1, D (автобуси) онлайн безкоштовно | РУХ ПДР',
+    description:
+      'Безкоштовні тести ПДР України для категорій D1 та D (пасажирські перевезення, автобуси): актуальні питання ГСЦ МВС, таймер іспиту 20 хв та розбір помилок.',
+  },
+  E: {
+    path: '/kategoria/e',
+    title: 'Тести ПДР категорії BE, CE, DE (причепи) онлайн безкоштовно | РУХ ПДР',
+    description:
+      'Онлайн-тренажер тестів ПДР України для категорій BE, C1E, CE, D1E, DE (автопоїзди та важкі причепи): актуальна база питань ГСЦ МВС і симулятор іспиту.',
+  },
+  T: {
+    path: '/kategoria/t',
+    title: 'Тести ПДР категорія T (трамваї та тролейбуси) онлайн безкоштовно | РУХ ПДР',
+    description:
+      'Тести ПДР України для водіїв трамваїв і тролейбусів (категорія T): актуальні питання ГСЦ МВС, тренажер регулювальника для трамваїв і симулятор іспиту.',
+  },
+};
 
 const VIEW_SEO_ROUTES = {
   dashboard: {
@@ -125,11 +167,22 @@ const VIEW_SEO_ROUTES = {
   },
 };
 
-function getInitialViewFromPath() {
-  if (typeof window === 'undefined') return 'dashboard';
+function parseRouteFromPath() {
+  if (typeof window === 'undefined') return { view: 'dashboard', topicSlug: null, categoryId: null };
   const p = window.location.pathname.replace(/\/+$/, '') || '/';
+  const catMatch = /^\/kategoria\/([a-z])$/i.exec(p);
+  if (catMatch) {
+    const cid = catMatch[1].toUpperCase();
+    if (CATEGORY_SEO_META[cid]) {
+      return { view: 'dashboard', topicSlug: null, categoryId: cid };
+    }
+  }
+  const topicMatch = /^\/tema\/([0-9]+(?:-[0-9]+)?)$/i.exec(p);
+  if (topicMatch) {
+    return { view: 'topic', topicSlug: topicMatch[1].toLowerCase(), categoryId: null };
+  }
   const matched = Object.entries(VIEW_SEO_ROUTES).find(([, cfg]) => cfg.path === p);
-  return matched ? matched[0] : 'dashboard';
+  return { view: matched ? matched[0] : 'dashboard', topicSlug: null, categoryId: null };
 }
 import { usePdrStore } from './store/usePdrStore';
 import { useGoogleAuth } from './hooks/useGoogleAuth';
@@ -191,7 +244,10 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  const [view, setView] = useState(getInitialViewFromPath);
+  const initialRoute = useMemo(() => parseRouteFromPath(), []);
+  const [view, setView] = useState(initialRoute.view);
+  const [activeTopicSlug, setActiveTopicSlug] = useState(initialRoute.topicSlug);
+  const [routeCategoryId, setRouteCategoryId] = useState(initialRoute.categoryId);
   const [cookieConsent, setCookieConsent] = useState(() => {
     const saved = readCookieConsent();
     if (typeof window !== 'undefined' && saved) window.__rukhCookieConsent = saved;
@@ -366,36 +422,68 @@ export default function App() {
     };
   }, []);
 
-  // Sync browser Back/Forward history & document title for /terms and /privacy
+  // Apply category when user lands directly on /kategoria/:id
+  useEffect(() => {
+    if (routeCategoryId && routeCategoryId !== state.category) {
+      setCategory(routeCategoryId);
+    }
+  }, [routeCategoryId]);
+
+  // Sync browser Back/Forward history & per-route SEO meta tags
   useEffect(() => {
     const onPopState = () => {
       setActiveSession(null);
-      setView(getInitialViewFromPath());
+      const next = parseRouteFromPath();
+      setView(next.view);
+      setActiveTopicSlug(next.topicSlug);
+      setRouteCategoryId(next.categoryId);
+      if (next.categoryId) setCategory(next.categoryId);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [setCategory]);
 
   useEffect(() => {
-    const seo = VIEW_SEO_ROUTES[view] || VIEW_SEO_ROUTES.dashboard;
+    let seo = VIEW_SEO_ROUTES[view] || VIEW_SEO_ROUTES.dashboard;
+    if (view === 'dashboard' && routeCategoryId && CATEGORY_SEO_META[routeCategoryId]) {
+      seo = CATEGORY_SEO_META[routeCategoryId];
+    } else if (view === 'topic' && activeTopicSlug) {
+      const found = topics.find(
+        (t) => String(t.code).replace(/\./g, '-').toLowerCase() === activeTopicSlug
+      );
+      if (found) {
+        seo = {
+          path: `/tema/${activeTopicSlug}`,
+          title: `Тести ПДР Тема ${found.code}: ${found.shortTitle} (${found.questionCount} пит.) | РУХ ПДР`,
+          description: `Безкоштовні тести ПДР України по темі ${found.code} «${found.shortTitle}»: ${found.questionCount} актуальних питань ГСЦ МВС з ілюстраціями та поясненнями. ${found.ruleRef}.`,
+        };
+      }
+    }
     document.title = seo.title;
     const descEl = document.querySelector('meta[name="description"]');
     if (descEl) descEl.setAttribute('content', seo.description);
     const canonEl = document.querySelector('link[rel="canonical"]');
     if (canonEl) canonEl.setAttribute('href', `https://rukh-pdr.vercel.app${seo.path}`);
-  }, [view]);
+  }, [view, activeTopicSlug, routeCategoryId, topics]);
 
   // Instant 0ms navigation on mobile; smooth view-transition on desktop
-  const navigateTo = useCallback((nextView) => {
+  const navigateTo = useCallback((nextView, opts = {}) => {
     setMobileMenuOpen(false);
     setMoreSheetOpen(false);
     setCatSheetOpen(false);
     const apply = () => {
       setActiveSession(null);
       setView(nextView);
+      setActiveTopicSlug(opts.topicSlug || null);
+      setRouteCategoryId(opts.categoryId || null);
       try {
         const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
-        const nextPath = VIEW_SEO_ROUTES[nextView]?.path || '/';
+        let nextPath = VIEW_SEO_ROUTES[nextView]?.path || '/';
+        if (nextView === 'topic' && opts.topicSlug) {
+          nextPath = `/tema/${opts.topicSlug}`;
+        } else if (nextView === 'dashboard' && opts.categoryId && CATEGORY_SEO_META[opts.categoryId]) {
+          nextPath = CATEGORY_SEO_META[opts.categoryId].path;
+        }
         if (curPath !== nextPath) {
           window.history.pushState({}, '', nextPath);
         }
@@ -936,6 +1024,19 @@ export default function App() {
               onPulse3D={() => setPulseKey((k) => k + 1)}
             />
           </Suspense>
+        ) : view === 'topic' ? (
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <TopicLandingView
+              topicSlug={activeTopicSlug}
+              topics={topics}
+              allQuestions={questions}
+              progress={state.progress}
+              onStartTopic={startTopic}
+              onStartOfficialExam={startOfficialExam}
+              onOpenTopicPage={(slug) => navigateTo('topic', { topicSlug: slug })}
+              onNavigate={navigateTo}
+            />
+          </Suspense>
         ) : view === 'topics' ? (
           <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
             <TopicsView
@@ -944,6 +1045,7 @@ export default function App() {
               category={state.category}
               progress={state.progress}
               onStartTopic={startTopic}
+              onOpenTopicPage={(slug) => navigateTo('topic', { topicSlug: slug })}
             />
           </Suspense>
         ) : view === 'regulator' ? (
@@ -1002,6 +1104,11 @@ export default function App() {
             onStartMarathon={startMarathon}
             onStartMistakes={startMistakes}
             onStartBookmarks={startBookmarks}
+            onOpenTopicPage={(slug) => navigateTo('topic', { topicSlug: slug })}
+            onOpenCategoryPage={(cid) => {
+              setCategory(cid);
+              navigateTo('dashboard', { categoryId: cid });
+            }}
             onNavigate={navigateTo}
           />
         )}
