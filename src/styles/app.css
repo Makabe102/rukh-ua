@@ -4847,6 +4847,182 @@ dialog::backdrop {
   color: var(--ink-secondary);
 }
 
+/* Quiet Collapsible Homepage SEO Drawer (Whisper-subtle, zero visual noise) */
+.seo-quiet-section {
+  margin-top: 0.5rem;
+}
+.seo-quiet-drawer {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in oklab, var(--bg-surface) 38%, transparent);
+  border-radius: var(--radius-md);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.seo-quiet-drawer:hover,
+.seo-quiet-drawer[open] {
+  background: color-mix(in oklab, var(--bg-surface) 64%, transparent);
+}
+.seo-quiet-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.72rem 1rem;
+  user-select: none;
+}
+.seo-quiet-summary::-webkit-details-marker {
+  display: none;
+}
+.seo-quiet-title {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: color 0.16s ease;
+}
+.seo-quiet-summary:hover .seo-quiet-title,
+.seo-quiet-drawer[open] .seo-quiet-title {
+  color: var(--ink-secondary);
+}
+.seo-quiet-toggle {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  padding: 0.2rem 0.58rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.seo-quiet-summary:hover .seo-quiet-toggle {
+  color: var(--ink-primary);
+  border-color: var(--border-subtle);
+  background: var(--bg-subtle);
+}
+.seo-quiet-less {
+  display: none;
+}
+.seo-quiet-drawer[open] .seo-quiet-more {
+  display: none;
+}
+.seo-quiet-drawer[open] .seo-quiet-less {
+  display: inline;
+}
+.seo-quiet-body {
+  padding: 0.25rem 1rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.seo-quiet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  padding-top: 0.55rem;
+}
+@media (max-width: 780px) {
+  .seo-quiet-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.seo-quiet-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.seo-quiet-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  opacity: 0.8;
+}
+.seo-quiet-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+}
+.seo-quiet-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.24rem 0.6rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in oklab, var(--border-subtle) 75%, transparent);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.seo-quiet-chip:hover,
+.seo-quiet-chip.is-active {
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+.seo-quiet-chip.is-accent {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+.seo-quiet-faq {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.seo-quiet-faq-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 1.25rem;
+}
+@media (max-width: 780px) {
+  .seo-quiet-faq-list {
+    grid-template-columns: 1fr;
+  }
+}
+.seo-quiet-faq-item {
+  border-bottom: 1px solid color-mix(in oklab, var(--border-subtle) 55%, transparent);
+}
+.seo-quiet-faq-q {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.5rem 0;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  transition: color 0.15s ease;
+}
+.seo-quiet-faq-q::-webkit-details-marker {
+  display: none;
+}
+.seo-quiet-faq-q::after {
+  content: '+';
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+.seo-quiet-faq-item[open] .seo-quiet-faq-q::after {
+  content: '−';
+}
+.seo-quiet-faq-q:hover {
+  color: var(--ink-primary);
+}
+.seo-quiet-faq-a {
+  margin: 0;
+  padding: 0 0 0.58rem;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
 /* Footer */
 .site-footer {
   position: relative;
