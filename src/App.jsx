@@ -41,7 +41,13 @@ import { MobileBottomBar } from './components/MobileBottomBar';
 import { AccountModal, GoogleLogoSvg } from './components/AccountModal';
 import { BlockedOverlay } from './components/BlockedOverlay';
 import { CommandPalette } from './components/CommandPalette';
+import { CookieConsent } from './components/CookieConsent';
 import { DashboardView } from './views/DashboardView';
+import {
+  LEGAL_CONTACT_EMAIL,
+  isConfiguredEmail,
+  readCookieConsent,
+} from './config/legal';
 
 // Lazy-load Three.js 3D highway & secondary views so initial load skips ~650 kB+ of unused JS!
 const HighwayScene3D = lazy(() =>
@@ -68,6 +74,17 @@ const AnalyticsView = lazy(() =>
 const AdminView = lazy(() =>
   import('./views/AdminView').then((m) => ({ default: m.AdminView }))
 );
+const LegalView = lazy(() =>
+  import('./views/LegalView').then((m) => ({ default: m.LegalView }))
+);
+
+function getInitialViewFromPath() {
+  if (typeof window === 'undefined') return 'dashboard';
+  const p = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (p === '/terms') return 'terms';
+  if (p === '/privacy') return 'privacy';
+  return 'dashboard';
+}
 import { usePdrStore } from './store/usePdrStore';
 import { useGoogleAuth } from './hooks/useGoogleAuth';
 import {
@@ -132,7 +149,13 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  const [view, setView] = useState('dashboard');
+  const [view, setView] = useState(getInitialViewFromPath);
+  const [cookieConsent, setCookieConsent] = useState(() => {
+    const saved = readCookieConsent();
+    if (typeof window !== 'undefined' && saved) window.__rukhCookieConsent = saved;
+    return saved;
+  });
+  const [cookieModalOpen, setCookieModalOpen] = useState(false);
   const [activeSession, setActiveSession] = useState(null);
   const [pulseKey, setPulseKey] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -328,6 +351,26 @@ export default function App() {
     };
   }, []);
 
+  // Sync browser Back/Forward history & document title for /terms and /privacy
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveSession(null);
+      setView(getInitialViewFromPath());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (view === 'terms') {
+      document.title = 'Умови користування — РУХ ПДР';
+    } else if (view === 'privacy') {
+      document.title = 'Політика конфіденційності — РУХ ПДР';
+    } else {
+      document.title = 'РУХ — Незалежна платформа підготовки до іспиту ПДР України';
+    }
+  }, [view]);
+
   // Instant 0ms navigation on mobile; smooth view-transition on desktop
   const navigateTo = useCallback((nextView) => {
     setMobileMenuOpen(false);
@@ -336,6 +379,20 @@ export default function App() {
     const apply = () => {
       setActiveSession(null);
       setView(nextView);
+      try {
+        const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
+        if (nextView === 'terms' && curPath !== '/terms') {
+          window.history.pushState({}, '', '/terms');
+        } else if (nextView === 'privacy' && curPath !== '/privacy') {
+          window.history.pushState({}, '', '/privacy');
+        } else if (
+          nextView !== 'terms' &&
+          nextView !== 'privacy' &&
+          (curPath === '/terms' || curPath === '/privacy')
+        ) {
+          window.history.pushState({}, '', '/');
+        }
+      } catch {}
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
     const useTransition = Boolean(document.startViewTransition) && window.innerWidth > 768;
@@ -579,13 +636,15 @@ export default function App() {
       }`}
       style={quizRootVars}
     >
-      {/* Precision Automotive Ignition Splash Screen (masks data load & YouTube buffering/HUD) */}
-      <LaunchScreen
-        dataReady={!loading}
-        bgMode={state.settings.bgMode || 'off'}
-        bgReady={bgVideoReady}
-        theme={resolvedTheme}
-      />
+      {/* Precision Automotive Ignition Splash Screen (skipped on direct /terms & /privacy visits) */}
+      {view !== 'terms' && view !== 'privacy' && (
+        <LaunchScreen
+          dataReady={!loading}
+          bgMode={state.settings.bgMode || 'off'}
+          bgReady={bgVideoReady}
+          theme={resolvedTheme}
+        />
+      )}
 
       {/* Adaptive Background: Default Kyiv 4K / Custom YouTube Video / 3D Highway WebGL */}
       {state.settings.bgMode === 'video' ? (
@@ -809,10 +868,18 @@ export default function App() {
 
       {/* Main Content Stage */}
       <main className="main-stage">
-        {loading ? (
+        {view === 'terms' || view === 'privacy' ? (
+          <Suspense fallback={<div className="loading-card glass-panel"><div className="spinner" /></div>}>
+            <LegalView
+              page={view}
+              onNavigate={navigateTo}
+              onOpenCookieSettings={() => setCookieModalOpen(true)}
+            />
+          </Suspense>
+        ) : loading ? (
           <div className="loading-card glass-panel" role="status">
             <div className="spinner" />
-            <h2>Завантаження офіційної бази ГСЦ МВС...</h2>
+            <h2>Завантаження бази питань ПДР...</h2>
             <p>Індексуємо 2 332 питання, 65 тем та 1 168 дорожніх ілюстрацій</p>
           </div>
         ) : loadError ? (
@@ -1009,15 +1076,86 @@ export default function App() {
             </div>
           </div>
 
+          <div className="footer-legal-block">
+            <p className="footer-disclaimer">
+              Незалежний навчальний сервіс для підготовки до теоретичного іспиту з ПДР. Не є
+              офіційним ресурсом МВС чи ГСЦ МВС України. Тестові питання використані з відкритих
+              офіційних матеріалів ГСЦ МВС України (
+              <a
+                href="https://hsc.gov.ua"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-legal-ext"
+              >
+                hsc.gov.ua
+              </a>
+              , наказ № 225 від 29.10.2025).
+            </p>
+
+            <div className="footer-legal-bar">
+              <nav className="footer-legal-links" aria-label="Юридична інформація">
+                <a
+                  href="/terms"
+                  className={`footer-legal-link ${view === 'terms' ? 'is-active' : ''}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo('terms');
+                  }}
+                >
+                  Умови користування
+                </a>
+                <a
+                  href="/privacy"
+                  className={`footer-legal-link ${view === 'privacy' ? 'is-active' : ''}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateTo('privacy');
+                  }}
+                >
+                  Політика конфіденційності
+                </a>
+                <button
+                  type="button"
+                  className="footer-legal-link footer-cookie-btn"
+                  onClick={() => setCookieModalOpen(true)}
+                >
+                  Налаштування cookies
+                </button>
+              </nav>
+
+              <div className="footer-contact-meta">
+                <span>Контакти: </span>
+                {isConfiguredEmail(LEGAL_CONTACT_EMAIL) ? (
+                  <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="footer-legal-link font-mono">
+                    {LEGAL_CONTACT_EMAIL}
+                  </a>
+                ) : (
+                  <span className="font-mono">{LEGAL_CONTACT_EMAIL}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="footer-inner">
             <span>
-              <strong>РУХ ПДР</strong> · Актуальна офіційна база ГСЦ МВС України на 2027 рік (Наказ
-              №225 · 2 332 питання, 65 розділів, 1 168 ілюстрацій)
+              <strong>РУХ ПДР</strong> · 2 332 питання, 65 розділів, 1 168 ілюстрацій (актуально на
+              2027 рік)
             </span>
             <span className="font-mono">Усі категорії: A1/A · B1/B · C1/C · D1/D · BE/CE/DE · T</span>
           </div>
         </footer>
       )}
+
+      {/* GDPR / Ukraine Cookie Consent Banner & Preferences Modal */}
+      <CookieConsent
+        consent={cookieConsent}
+        modalOpen={cookieModalOpen}
+        onOpenModal={() => setCookieModalOpen(true)}
+        onCloseModal={() => setCookieModalOpen(false)}
+        onConsentChange={setCookieConsent}
+        onNavigatePrivacy={() => navigateTo('privacy')}
+        hideBanner={view === 'quiz'}
+      />
 
       {/* Linear/Raycast-grade Ctrl+K Command Palette */}
       <CommandPalette
@@ -1062,6 +1200,10 @@ export default function App() {
         onSignInOAuth={signInWithGoogleOAuth}
         onSignOut={signOut}
         onOpenAdmin={() => navigateTo('admin')}
+        onNavigateLegal={(target) => {
+          accountDlgRef.current?.close();
+          navigateTo(target);
+        }}
       />
 
       {/* Native <dialog> Cockpit Settings (Modern Web Guidance compliant) */}

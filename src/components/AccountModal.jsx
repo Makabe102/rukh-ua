@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { DRIVING_CATEGORIES } from '../data/pdrReference';
 import { computeCategoryTelemetry } from '../utils/examBuilder';
+import { LEGAL_TERMS_ACCEPTED_KEY } from '../config/legal';
 
 function GoogleLogoSvg({ size = 18 }) {
   return (
@@ -61,10 +62,36 @@ export function AccountModal({
   onSignInOAuth,
   onSignOut,
   onOpenAdmin,
+  onNavigateLegal,
 }) {
   const gisBtnRef = useRef(null);
+  const consentCheckboxRef = useRef(null);
   const [gisMounted, setGisMounted] = useState(false);
+  // Mandatory unchecked checkbox by default (GDPR & Ukrainian Law compliance)
+  const [legalAccepted, setLegalAccepted] = useState(false);
+  const [consentPromptError, setConsentPromptError] = useState(false);
   const activeCat = DRIVING_CATEGORIES.find((c) => c.id === category) || DRIVING_CATEGORIES[0];
+
+  // Reset unchecked consent state cleanly each time the sign-in modal opens while signed out
+  useEffect(() => {
+    if (!profile && openTick) {
+      setLegalAccepted(false);
+      setConsentPromptError(false);
+    }
+  }, [profile, openTick]);
+
+  const requireConsent = () => {
+    if (!legalAccepted) {
+      setConsentPromptError(true);
+      consentCheckboxRef.current?.focus();
+      return false;
+    }
+    try {
+      localStorage.setItem(LEGAL_TERMS_ACCEPTED_KEY, '1');
+    } catch {}
+    setConsentPromptError(false);
+    return true;
+  };
 
   // Re-render personalized 1-click Google button whenever the modal opens while signed out
   useEffect(() => {
@@ -159,6 +186,62 @@ export function AccountModal({
             </ul>
           </div>
 
+          {/* Mandatory unchecked legal consent checkbox before account sign-in/registration */}
+          <label
+            className={`account-consent-box ${consentPromptError ? 'has-error' : ''}`}
+            htmlFor="account-legal-consent"
+          >
+            <input
+              ref={consentCheckboxRef}
+              id="account-legal-consent"
+              type="checkbox"
+              checked={legalAccepted}
+              onChange={(e) => {
+                setLegalAccepted(e.target.checked);
+                if (e.target.checked) {
+                  setConsentPromptError(false);
+                  try {
+                    localStorage.setItem(LEGAL_TERMS_ACCEPTED_KEY, '1');
+                  } catch {}
+                }
+              }}
+            />
+            <span>
+              Я погоджуюся з{' '}
+              <a
+                href="/terms"
+                className="legal-inline-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateLegal?.('terms');
+                }}
+              >
+                Умовами користування
+              </a>{' '}
+              та{' '}
+              <a
+                href="/privacy"
+                className="legal-inline-link"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateLegal?.('privacy');
+                }}
+              >
+                Політикою конфіденційності
+              </a>
+            </span>
+          </label>
+
+          {consentPromptError && (
+            <div className="account-error-box" role="alert">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>
+                Щоб увійти або створити акаунт, поставте галочку згоди з Умовами користування та
+                Політикою конфіденційності.
+              </span>
+            </div>
+          )}
+
           {authError && (
             <div className="account-error-box" role="alert">
               <AlertCircle size={16} aria-hidden="true" />
@@ -166,10 +249,21 @@ export function AccountModal({
             </div>
           )}
 
-          {/* Native 1-Click Personalized Google Sign-In Pill (Cleanly clipped, zero iframe box!) */}
-          <div className="account-gis-wrap" style={{ display: gisMounted ? 'flex' : 'none' }}>
+          {/* Native 1-Click Personalized Google Sign-In Pill (guarded until consent checkbox is checked!) */}
+          <div
+            className={`account-gis-wrap ${!legalAccepted ? 'is-consent-locked' : ''}`}
+            style={{ display: gisMounted ? 'flex' : 'none' }}
+          >
             <div className="account-gis-pill">
               <div ref={gisBtnRef} className="account-gis-slot" />
+              {!legalAccepted && (
+                <button
+                  type="button"
+                  className="account-gis-guard"
+                  aria-label="Спочатку підтвердіть згоду з Умовами користування та Політикою конфіденційності"
+                  onClick={() => requireConsent()}
+                />
+              )}
             </div>
           </div>
 
@@ -177,7 +271,9 @@ export function AccountModal({
             <button
               type="button"
               className="account-oauth-link"
-              onClick={onSignInOAuth}
+              onClick={() => {
+                if (requireConsent()) onSignInOAuth();
+              }}
               disabled={authBusy}
             >
               {authBusy ? 'Підключення Google...' : 'Або обрати інший Google-акаунт →'}
@@ -185,8 +281,10 @@ export function AccountModal({
           ) : (
             <button
               type="button"
-              className="btn btn-primary account-oauth-btn"
-              onClick={onSignInOAuth}
+              className={`btn btn-primary account-oauth-btn ${!legalAccepted ? 'is-consent-muted' : ''}`}
+              onClick={() => {
+                if (requireConsent()) onSignInOAuth();
+              }}
               disabled={authBusy}
             >
               <GoogleLogoSvg size={18} />

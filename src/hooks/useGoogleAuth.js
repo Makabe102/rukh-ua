@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase, GOOGLE_CLIENT_ID, isSupabaseConfigured } from '../lib/supabase';
+import { LEGAL_TERMS_ACCEPTED_KEY } from '../config/legal';
 
 const GSI_SCRIPT_SRC = 'https://accounts.google.com/gsi/client';
 const SIGNED_OUT_FLAG = 'rukh_explicit_signout';
@@ -266,16 +267,23 @@ export function useGoogleAuth() {
     return true;
   }, []);
 
-  // Trigger subtle automatic 1-click Google One Tap once on initial visit (NEVER after explicit sign-out!)
+  // Trigger automatic 1-click Google One Tap ONLY if the user previously accepted Terms & Privacy
+  // (Brand-new visitors must explicitly check the mandatory unchecked consent box in the sign-in modal)
   useEffect(() => {
     if (authLoading || user || !isSupabaseConfigured || !GOOGLE_CLIENT_ID) return;
     if (oneTapPromptedRef.current) return;
     try {
-      if (sessionStorage.getItem(SIGNED_OUT_FLAG) === '1') {
+      if (
+        sessionStorage.getItem(SIGNED_OUT_FLAG) === '1' ||
+        localStorage.getItem(LEGAL_TERMS_ACCEPTED_KEY) !== '1'
+      ) {
         oneTapPromptedRef.current = true;
         return;
       }
-    } catch {}
+    } catch {
+      oneTapPromptedRef.current = true;
+      return;
+    }
     oneTapPromptedRef.current = true;
 
     let cancelled = false;

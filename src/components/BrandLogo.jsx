@@ -42,7 +42,7 @@ export function BrandLogo({ compact = false }) {
           <span className="brand-divider" aria-hidden="true" />
           <span className="brand-tag">ПДР</span>
         </div>
-        {!compact && <span className="brand-sub">Офіційна база ГСЦ МВС</span>}
+        {!compact && <span className="brand-sub">Незалежний тренажер ПДР</span>}
       </div>
     </div>
   );
