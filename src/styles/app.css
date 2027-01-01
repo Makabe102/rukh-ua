@@ -4849,7 +4849,7 @@ dialog::backdrop {
 
 /* Quiet Collapsible Homepage SEO Drawer (Whisper-subtle, zero visual noise) */
 .seo-quiet-section {
-  margin-top: 0.5rem;
+  margin-top: 1.35rem;
 }
 .seo-quiet-drawer {
   border-top: 1px solid var(--border-subtle);

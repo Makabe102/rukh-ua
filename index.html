@@ -10,13 +10,14 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="application-name" content="РУХ ПДР" />
     <meta name="apple-mobile-web-app-title" content="РУХ ПДР" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script src="/theme-init.js"></script>
-    <title>Тести ПДР України онлайн безкоштовно — Симулятор іспиту | РУХ ПДР</title>
+    <title>РУХ ПДР — Тести ПДР України онлайн безкоштовно</title>
     <meta
       name="description"
-      content="Безкоштовні тести ПДР України онлайн: 2 332 актуальні питання ГСЦ МВС (категорії A1, A, B1, B, C1, C, D1, D, BE, CE, DE, T), симулятор іспиту як у ГСЦ, тренажер регулювальника та шпаргалка."
+      content="РУХ ПДР — безкоштовний тренажер тестів ПДР України онлайн: 2 332 питання ГСЦ МВС (A1–T), симулятор іспиту 20/20, регулювальник та шпаргалка."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="google-site-verification" content="KmiKcIbia4uBsLeEP6WR2UvoFWBCst7qEOIyBmck4Gs" />
@@ -27,20 +28,20 @@
     <meta property="og:locale" content="uk_UA" />
     <meta property="og:site_name" content="РУХ ПДР" />
     <meta property="og:url" content="https://rukh-pdr.vercel.app/" />
-    <meta property="og:title" content="Тести ПДР України онлайн безкоштовно — Симулятор іспиту | РУХ ПДР" />
+    <meta property="og:title" content="РУХ ПДР — Тести ПДР України онлайн безкоштовно" />
     <meta
       property="og:description"
-      content="2 332 актуальні питання ГСЦ МВС (A–T), симулятор іспиту як у ГСЦ (20 хв, до 2 помилок), інтерактивний тренажер регулювальника та шпаргалка. Безкоштовно."
+      content="РУХ ПДР — 2 332 актуальні питання ГСЦ МВС (A–T), симулятор іспиту як у ГСЦ (20 хв, до 2 помилок), тренажер регулювальника та шпаргалка. Безкоштовно."
     />
     <meta property="og:image" content="https://rukh-pdr.vercel.app/og-cover.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="РУХ ПДР — Тести ПДР України онлайн безкоштовно" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Тести ПДР України онлайн безкоштовно — РУХ ПДР" />
+    <meta name="twitter:title" content="РУХ ПДР — Тести ПДР України онлайн безкоштовно" />
     <meta
       name="twitter:description"
-      content="2 332 питання ГСЦ МВС, симулятор іспиту як у ГСЦ, тренажер регулювальника та шпаргалка для всіх категорій A–T."
+      content="РУХ ПДР: 2 332 питання ГСЦ МВС, симулятор іспиту як у ГСЦ, тренажер регулювальника та шпаргалка для всіх категорій A–T."
     />
     <meta name="twitter:image" content="https://rukh-pdr.vercel.app/og-cover.png" />
     <script type="application/ld+json">
@@ -48,11 +49,24 @@
         "@context": "https://schema.org",
         "@graph": [
           {
-            "@type": "WebSite",
+            "@type": "Organization",
+            "@id": "https://rukh-pdr.vercel.app/#organization",
             "name": "РУХ ПДР",
-            "alternateName": "Тести ПДР України РУХ",
+            "alternateName": ["РУХ", "Рух ПДР", "RUKH PDR", "rukh-pdr"],
+            "url": "https://rukh-pdr.vercel.app/",
+            "logo": "https://rukh-pdr.vercel.app/favicon.svg",
+            "image": "https://rukh-pdr.vercel.app/og-cover.png",
+            "sameAs": ["https://www.tiktok.com/@rukh_pdr"],
+            "description": "РУХ ПДР — незалежний безкоштовний український онлайн-тренажер для підготовки до теоретичного іспиту з Правил дорожнього руху України."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://rukh-pdr.vercel.app/#website",
+            "name": "РУХ ПДР",
+            "alternateName": ["РУХ", "Рух ПДР", "RUKH PDR", "Тести ПДР України РУХ"],
             "url": "https://rukh-pdr.vercel.app/",
             "inLanguage": "uk",
+            "publisher": { "@id": "https://rukh-pdr.vercel.app/#organization" },
             "potentialAction": {
               "@type": "SearchAction",
               "target": {
@@ -64,19 +78,21 @@
           },
           {
             "@type": "WebApplication",
-            "name": "РУХ ПДР — Тести ПДР України онлайн",
+            "name": "РУХ ПДР",
+            "alternateName": ["РУХ", "Рух ПДР — Тести ПДР України онлайн"],
             "url": "https://rukh-pdr.vercel.app/",
             "inLanguage": "uk",
             "applicationCategory": "EducationalApplication",
             "operatingSystem": "Web",
             "isAccessibleForFree": true,
             "image": "https://rukh-pdr.vercel.app/og-cover.png",
+            "publisher": { "@id": "https://rukh-pdr.vercel.app/#organization" },
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "UAH"
             },
-            "description": "Незалежний безкоштовний тренажер для підготовки до теоретичного іспиту з ПДР України: 2 332 питання з відкритих матеріалів ГСЦ МВС, симулятор іспиту, інтерактивний тренажер регулювальника та шпаргалка."
+            "description": "РУХ ПДР — незалежний безкоштовний тренажер для підготовки до теоретичного іспиту з ПДР України: 2 332 питання з відкритих матеріалів ГСЦ МВС, симулятор іспиту, інтерактивний тренажер регулювальника та шпаргалка."
           },
           {
             "@type": "FAQPage",
@@ -147,8 +163,8 @@
   <body>
     <div id="root">
       <main style="max-width:960px;margin:0 auto;padding:40px 20px;font-family:Manrope,system-ui,sans-serif;color:#f8fafc;">
-        <h1>Тести ПДР України онлайн безкоштовно — РУХ ПДР</h1>
-        <p>Незалежний навчальний тренажер для підготовки до теоретичного іспиту з Правил дорожнього руху України: 2 332 актуальні питання з відкритих матеріалів ГСЦ МВС, 65 розділів, 1 168 оригінальних ілюстрацій, симулятор іспиту як у ГСЦ (20 питань за 20 хвилин, до 2 помилок), інтерактивний тренажер регулювальника (п. 8.8 ПДР) та шпаргалка ключових цифр.</p>
+        <h1>РУХ ПДР — Тести ПДР України онлайн безкоштовно</h1>
+        <p>РУХ ПДР — незалежний навчальний тренажер для підготовки до теоретичного іспиту з Правил дорожнього руху України: 2 332 актуальні питання з відкритих матеріалів ГСЦ МВС, 65 розділів, 1 168 оригінальних ілюстрацій, симулятор іспиту як у ГСЦ (20 питань за 20 хвилин, до 2 помилок), інтерактивний тренажер регулювальника (п. 8.8 ПДР) та шпаргалка ключових цифр.</p>
         <p>Підтримуються всі водійські категорії: A1/A, B1/B, C1/C, D1/D, BE/CE/DE та T.</p>
         <nav aria-label="Розділи РУХ ПДР">
           <a href="/topics">Теми ПДР (65 розділів)</a> ·

@@ -77,7 +77,7 @@ export function MobileDashboard({
               {profile?.firstName ? `Привіт, ${profile.firstName}` : 'Склади іспит ПДР'}
             </h1>
             <p className="m-hero-sub">
-              {activeCat.code} · {catCleanSubtitle} · {telemetry.total.toLocaleString('uk-UA')} пит.
+              РУХ ПДР · {activeCat.code} · {catCleanSubtitle} · {telemetry.total.toLocaleString('uk-UA')} пит.
             </p>
           </div>
 

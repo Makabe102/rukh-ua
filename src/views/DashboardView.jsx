@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   Sparkles,
@@ -60,6 +60,18 @@ export function DashboardView({
   const activeCat = DRIVING_CATEGORIES.find((c) => c.id === category) || DRIVING_CATEGORIES[0];
   const catCleanSubtitle = activeCat.fullName.replace(/^Категорія[^—]+—\s*/, '');
 
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const sync = (e) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   const readinessLabel =
     telemetry.readinessPct >= 100
       ? 'Ідеальна готовність'
@@ -77,39 +89,40 @@ export function DashboardView({
 
   return (
     <>
-      <MobileDashboard
-        category={category}
-        onSelectCategory={onSelectCategory}
-        telemetry={telemetry}
-        streak={streak}
-        profile={profile}
-        topicCount={topicCount}
-        totalBankCount={totalBankCount}
-        onStartOfficialExam={onStartOfficialExam}
-        onStartInstructorExam={onStartInstructorExam}
-        onStartSmartMix={onStartSmartMix}
-        onStartExpress20={onStartExpress20}
-        onStartMarathon={onStartMarathon}
-        onStartMistakes={onStartMistakes}
-        onStartBookmarks={onStartBookmarks}
-        onNavigate={onNavigate}
-      />
+      {isMobileViewport ? (
+        <MobileDashboard
+          category={category}
+          onSelectCategory={onSelectCategory}
+          telemetry={telemetry}
+          streak={streak}
+          profile={profile}
+          topicCount={topicCount}
+          totalBankCount={totalBankCount}
+          onStartOfficialExam={onStartOfficialExam}
+          onStartInstructorExam={onStartInstructorExam}
+          onStartSmartMix={onStartSmartMix}
+          onStartExpress20={onStartExpress20}
+          onStartMarathon={onStartMarathon}
+          onStartMistakes={onStartMistakes}
+          onStartBookmarks={onStartBookmarks}
+          onNavigate={onNavigate}
+        />
+      ) : (
+        <div className="view-stack home-cinematic-stack desktop-only">
+          {/* ===================================================================
+              1. OPEN-ROAD EDITORIAL STAGE + PRECISION DRIVER INSTRUMENT CLUSTER
+              =================================================================== */}
+          <section className="stage-hero">
+            <div className="stage-hero-left">
+              <h1 className="stage-title hero-choreo-lead" tabIndex={-1} id="view-heading">
+                Склади іспит ПДР
+                <span className="stage-title-sub">з першої спроби</span>
+              </h1>
 
-      <div className="view-stack home-cinematic-stack desktop-only">
-        {/* ===================================================================
-            1. OPEN-ROAD EDITORIAL STAGE + PRECISION DRIVER INSTRUMENT CLUSTER
-            =================================================================== */}
-        <section className="stage-hero">
-          <div className="stage-hero-left">
-            <h1 className="stage-title hero-choreo-lead" tabIndex={-1} id="view-heading">
-              Склади іспит ПДР
-              <span className="stage-title-sub">з першої спроби</span>
-            </h1>
-
-            <p className="stage-lead hero-choreo-support">
-              Незалежний тренажер ПДР України: актуальні питання ГСЦ МВС, оригінальні ілюстрації,
-              симулятор іспиту та інтерактивний регулювальник.
-            </p>
+              <p className="stage-lead hero-choreo-support">
+                РУХ ПДР — незалежний тренажер ПДР України: актуальні питання ГСЦ МВС, оригінальні
+                ілюстрації, симулятор іспиту та інтерактивний регулювальник.
+              </p>
 
             <div className="stage-actions hero-choreo-actions">
               <button
@@ -583,151 +596,153 @@ export function DashboardView({
           </div>
         </section>
 
-        {/* ===================================================================
-            4. QUIET COLLAPSIBLE SEO DIRECTORY & FAQ (Minimal UI, 100% Crawlable DOM)
-            =================================================================== */}
-        <section aria-label="Довідник ПДР та часті питання" className="seo-quiet-section">
-          <details className="seo-quiet-drawer">
-            <summary className="seo-quiet-summary">
-              <span className="seo-quiet-title">
-                Категорії ПДР, популярні теми та часті питання
-              </span>
-              <span className="seo-quiet-toggle font-mono">
-                <span className="seo-quiet-more">Показати більше …</span>
-                <span className="seo-quiet-less">Згорнути</span>
-              </span>
-            </summary>
+        </div>
+      )}
 
-            <div className="seo-quiet-body">
-              <div className="seo-quiet-grid">
-                <div className="seo-quiet-group">
-                  <span className="seo-quiet-label font-mono">Категорії</span>
-                  <div className="seo-quiet-links">
-                    {DRIVING_CATEGORIES.map((cat) => (
-                      <a
-                        key={cat.id}
-                        href={`/kategoria/${cat.id.toLowerCase()}`}
-                        className={`seo-quiet-chip ${cat.id === category ? 'is-active' : ''}`}
-                        onClick={(e) => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          onOpenCategoryPage ? onOpenCategoryPage(cat.id) : onSelectCategory(cat.id);
-                        }}
-                      >
-                        {cat.code} · {cat.name}
-                      </a>
-                    ))}
-                  </div>
-                </div>
+      {/* ===================================================================
+          4. QUIET COLLAPSIBLE SEO DIRECTORY & FAQ (Visible on both Desktop & Mobile-First Googlebot)
+          =================================================================== */}
+      <section aria-label="Довідник РУХ ПДР та часті питання" className="seo-quiet-section">
+        <details className="seo-quiet-drawer">
+          <summary className="seo-quiet-summary">
+            <span className="seo-quiet-title">
+              РУХ ПДР · Категорії, популярні теми та часті питання
+            </span>
+            <span className="seo-quiet-toggle font-mono">
+              <span className="seo-quiet-more">Показати більше …</span>
+              <span className="seo-quiet-less">Згорнути</span>
+            </span>
+          </summary>
 
-                <div className="seo-quiet-group">
-                  <span className="seo-quiet-label font-mono">Гайди</span>
-                  <div className="seo-quiet-links">
-                    {[
-                      { slug: 'ispyt-pdr', label: 'Іспит як у ГСЦ (20/20)' },
-                      { slug: 'dorozhni-znaky', label: 'Дорожні знаки (357)' },
-                      { slug: 'shvydkist-pdr', label: 'Швидкість (20–130)' },
-                      { slug: 'pdr-zminy', label: 'План підготовки' },
-                    ].map((g) => (
-                      <a
-                        key={g.slug}
-                        href={`/${g.slug}`}
-                        className="seo-quiet-chip"
-                        onClick={(e) => {
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                          e.preventDefault();
-                          onOpenGuidePage?.(g.slug);
-                        }}
-                      >
-                        {g.label}
-                      </a>
-                    ))}
-                  </div>
+          <div className="seo-quiet-body">
+            <div className="seo-quiet-grid">
+              <div className="seo-quiet-group">
+                <span className="seo-quiet-label font-mono">Категорії</span>
+                <div className="seo-quiet-links">
+                  {DRIVING_CATEGORIES.map((cat) => (
+                    <a
+                      key={cat.id}
+                      href={`/kategoria/${cat.id.toLowerCase()}`}
+                      className={`seo-quiet-chip ${cat.id === category ? 'is-active' : ''}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        onOpenCategoryPage ? onOpenCategoryPage(cat.id) : onSelectCategory(cat.id);
+                      }}
+                    >
+                      {cat.code} · {cat.name}
+                    </a>
+                  ))}
                 </div>
               </div>
 
               <div className="seo-quiet-group">
-                <span className="seo-quiet-label font-mono">Популярні розділи</span>
+                <span className="seo-quiet-label font-mono">Гайди</span>
                 <div className="seo-quiet-links">
                   {[
-                    { slug: '33', label: '33. Дорожні знаки' },
-                    { slug: '16-2', label: '16.2. Перехрестя' },
-                    { slug: '15', label: '15. Зупинка і стоянка' },
-                    { slug: '8-1', label: '8.1. Регулювальник' },
-                    { slug: '14', label: '14. Обгін' },
-                    { slug: '12', label: '12. Швидкість' },
-                    { slug: '20', label: '20. Переїзди' },
-                    { slug: '37', label: '37. Медицина' },
-                    { slug: '34', label: '34. Розмітка' },
-                    { slug: '35', label: '35. Безпека' },
-                  ].map((item) => (
+                    { slug: 'ispyt-pdr', label: 'Іспит як у ГСЦ (20/20)' },
+                    { slug: 'dorozhni-znaky', label: 'Дорожні знаки (357)' },
+                    { slug: 'shvydkist-pdr', label: 'Швидкість (20–130)' },
+                    { slug: 'pdr-zminy', label: 'План підготовки' },
+                  ].map((g) => (
                     <a
-                      key={item.slug}
-                      href={`/tema/${item.slug}`}
+                      key={g.slug}
+                      href={`/${g.slug}`}
                       className="seo-quiet-chip"
                       onClick={(e) => {
                         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                         e.preventDefault();
-                        onOpenTopicPage?.(item.slug);
+                        onOpenGuidePage?.(g.slug);
                       }}
                     >
-                      {item.label}
+                      {g.label}
                     </a>
-                  ))}
-                  <a
-                    href="/topics"
-                    className="seo-quiet-chip is-accent"
-                    onClick={(e) => {
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                      e.preventDefault();
-                      onNavigate('topics');
-                    }}
-                  >
-                    Усі 65 тем →
-                  </a>
-                </div>
-              </div>
-
-              <div className="seo-quiet-faq">
-                <span className="seo-quiet-label font-mono">Часті питання</span>
-                <div className="seo-quiet-faq-list">
-                  {[
-                    {
-                      q: 'Скільки питань і скільки помилок допускається на іспиті ПДР?',
-                      a: '20 питань за 20 хвилин, максимум 2 помилки (10 ПДР, 4 безпека, 4 будова ТЗ, 2 медицина).',
-                    },
-                    {
-                      q: 'Через скільки днів можна перескласти теорію в СЦ МВС?',
-                      a: 'Не раніше ніж через 10 календарних днів; кількість спроб не обмежена.',
-                    },
-                    {
-                      q: 'Чи безкоштовний тренажер РУХ ПДР?',
-                      a: 'Так, усі 2 332 питання, 65 розділів, симулятор іспиту, регулювальник і шпаргалка повністю безкоштовні.',
-                    },
-                    {
-                      q: 'Які категорії водійських прав підтримуються?',
-                      a: 'Усі актуальні категорії України: A1/A, B1/B, C1/C, D1/D, BE/CE/DE та T.',
-                    },
-                    {
-                      q: 'Як швидко вивчити жести регулювальника?',
-                      a: 'У розділі «Регулювальник» доступні всі 3 сигнали (п. 8.8 ПДР) і 4 сторони під’їзду з підказками для авто й трамваїв.',
-                    },
-                    {
-                      q: 'Звідки взяті тестові питання?',
-                      a: 'РУХ ПДР — незалежний сервіс. Питання та ілюстрації взяті з відкритих матеріалів ГСЦ МВС України (hsc.gov.ua, наказ № 225).',
-                    },
-                  ].map((item, idx) => (
-                    <details key={idx} className="seo-quiet-faq-item">
-                      <summary className="seo-quiet-faq-q">{item.q}</summary>
-                      <p className="seo-quiet-faq-a">{item.a}</p>
-                    </details>
                   ))}
                 </div>
               </div>
             </div>
-          </details>
-        </section>
-      </div>
+
+            <div className="seo-quiet-group">
+              <span className="seo-quiet-label font-mono">Популярні розділи</span>
+              <div className="seo-quiet-links">
+                {[
+                  { slug: '33', label: '33. Дорожні знаки' },
+                  { slug: '16-2', label: '16.2. Перехрестя' },
+                  { slug: '15', label: '15. Зупинка і стоянка' },
+                  { slug: '8-1', label: '8.1. Регулювальник' },
+                  { slug: '14', label: '14. Обгін' },
+                  { slug: '12', label: '12. Швидкість' },
+                  { slug: '20', label: '20. Переїзди' },
+                  { slug: '37', label: '37. Медицина' },
+                  { slug: '34', label: '34. Розмітка' },
+                  { slug: '35', label: '35. Безпека' },
+                ].map((item) => (
+                  <a
+                    key={item.slug}
+                    href={`/tema/${item.slug}`}
+                    className="seo-quiet-chip"
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onOpenTopicPage?.(item.slug);
+                    }}
+                  >
+                    {item.label}
+                  </a>
+                ))}
+                <a
+                  href="/topics"
+                  className="seo-quiet-chip is-accent"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onNavigate('topics');
+                  }}
+                >
+                  Усі 65 тем →
+                </a>
+              </div>
+            </div>
+
+            <div className="seo-quiet-faq">
+              <span className="seo-quiet-label font-mono">Часті питання</span>
+              <div className="seo-quiet-faq-list">
+                {[
+                  {
+                    q: 'Скільки питань і скільки помилок допускається на іспиті ПДР?',
+                    a: '20 питань за 20 хвилин, максимум 2 помилки (10 ПДР, 4 безпека, 4 будова ТЗ, 2 медицина).',
+                  },
+                  {
+                    q: 'Через скільки днів можна перескласти теорію в СЦ МВС?',
+                    a: 'Не раніше ніж через 10 календарних днів; кількість спроб не обмежена.',
+                  },
+                  {
+                    q: 'Чи безкоштовний тренажер РУХ ПДР?',
+                    a: 'Так, усі 2 332 питання, 65 розділів, симулятор іспиту, регулювальник і шпаргалка повністю безкоштовні.',
+                  },
+                  {
+                    q: 'Які категорії водійських прав підтримуються?',
+                    a: 'Усі актуальні категорії України: A1/A, B1/B, C1/C, D1/D, BE/CE/DE та T.',
+                  },
+                  {
+                    q: 'Як швидко вивчити жести регулювальника?',
+                    a: 'У розділі «Регулювальник» доступні всі 3 сигнали (п. 8.8 ПДР) і 4 сторони під’їзду з підказками для авто й трамваїв.',
+                  },
+                  {
+                    q: 'Звідки взяті тестові питання?',
+                    a: 'РУХ ПДР — незалежний сервіс. Питання та ілюстрації взяті з відкритих матеріалів ГСЦ МВС України (hsc.gov.ua, наказ № 225).',
+                  },
+                ].map((item, idx) => (
+                  <details key={idx} className="seo-quiet-faq-item">
+                    <summary className="seo-quiet-faq-q">{item.q}</summary>
+                    <p className="seo-quiet-faq-a">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
     </>
   );
 }

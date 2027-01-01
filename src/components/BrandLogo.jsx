@@ -2,7 +2,7 @@ import React from 'react';
 
 export function BrandLogo({ compact = false }) {
   return (
-    <div className="brand-logo" aria-label="РУХ — Платформа ПДР України">
+    <div className="brand-logo" aria-label="РУХ ПДР — Тренажер ПДР України">
       <svg
         className="brand-mark"
         width={compact ? 32 : 38}
@@ -38,11 +38,11 @@ export function BrandLogo({ compact = false }) {
 
       <div className="brand-wordmark">
         <div className="brand-name-row">
-          <span className="brand-name">РУХ</span>
-          <span className="brand-divider" aria-hidden="true" />
+          <span className="brand-name">РУХ</span>{' '}
+          <span className="brand-divider" aria-hidden="true" />{' '}
           <span className="brand-tag">ПДР</span>
         </div>
-        {!compact && <span className="brand-sub">Незалежний тренажер ПДР</span>}
+        {!compact && <span className="brand-sub">РУХ ПДР · Незалежний тренажер</span>}
       </div>
     </div>
   );
